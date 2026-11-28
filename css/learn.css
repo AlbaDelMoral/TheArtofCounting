@@ -11,8 +11,8 @@ body {
   display: flex;
   align-items: flex-end;
   width: 100%;
-  height: 100vh;
-  background: #ffffb1 url("../assets/images/learn/intro-bg.svg") center / cover
+  height: 80vh;
+  background: #ffffff url("../assets/images/learn/intro-bg.webp") center / cover
     no-repeat;
 }
 
@@ -97,6 +97,24 @@ body {
   /* room after the last lesson (Complex Operations) so it doesn't end
      flush against the bottom edge of the page */
   padding-bottom: 150px;
+}
+
+/* marks the end of col 2 itself — right at its own right edge, before the
+   gap that follows it, so it doesn't sit flush against col 3's content
+   (see .point-line-plane, the cols 1-2 sidebar this divides from the rest)
+   — running the full height of the content below the hero image.
+   top:0/bottom:0 against .learn-content-wrap (not the viewport) is what
+   makes it start exactly there instead of at the page's very top */
+.learn-col-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(
+    var(--grid-margin-x, 1.875rem) + 2 * var(--grid-col-width) +
+      var(--grid-gap)
+  );
+  width: 1px;
+  background: var(--grey-3);
 }
 
 /* absolutely positioned at full height of .learn-content-wrap so it doesn't
@@ -359,6 +377,31 @@ body {
   font-size: clamp(22px, calc(var(--grid-col-width) * 0.38), 54px);
   line-height: 1.1;
   color: var(--grey-1);
+  transition: color 0.2s ease;
+}
+
+/* on hover, and for as long as its own dropdown is open, number + title
+   both switch to that lesson's own color from the system's digit palette
+   (tier 1-10, see data/palette2.csv) — .lesson-number has no color of its
+   own (color: inherit below), so this alone covers both */
+.lesson-toggle[aria-controls="numbers"]:hover,
+.lesson-toggle[aria-controls="numbers"].is-open {
+  color: #ff695c;
+}
+
+.lesson-toggle[aria-controls="addition"]:hover,
+.lesson-toggle[aria-controls="addition"].is-open {
+  color: #4adbff;
+}
+
+.lesson-toggle[aria-controls="multiplication"]:hover,
+.lesson-toggle[aria-controls="multiplication"].is-open {
+  color: #fcff30;
+}
+
+.lesson-toggle[aria-controls="complex-operations"]:hover,
+.lesson-toggle[aria-controls="complex-operations"].is-open {
+  color: #5effe4;
 }
 
 /* 1/2/3/4 — sits in col 3, one column+gap to the left of the title, same
@@ -447,11 +490,11 @@ body {
   scroll-margin-top: calc(var(--nav-height, 42px) + 20px);
 }
 
-/* section number sits above the line, col 4 */
+/* section number sits above the line, col 3 */
 .gif-section-num {
   position: absolute;
   top: 0;
-  left: calc(-3 * var(--grid-col-width) - 3 * var(--grid-gap));
+  left: calc(-4 * var(--grid-col-width) - 4 * var(--grid-gap));
   font-family: "Aeonik TRIAL";
   font-weight: 400;
   font-size: 22px;
@@ -471,23 +514,22 @@ body {
   margin-bottom: 36px;
 }
 
-/* horizontal line still spans cols 3-9, above the caption — caption itself
-   moved to cols 5-7 below, so this offset grew to compensate */
+/* horizontal line spans cols 3-9, above the caption */
 .gif-caption::before {
   content: "";
   position: absolute;
   top: 0;
-  left: calc(-2 * var(--grid-col-width) - 2 * var(--grid-gap));
+  left: calc(-1 * var(--grid-col-width) - 1 * var(--grid-gap));
   width: calc(7 * var(--grid-col-width) + 6 * var(--grid-gap));
   height: 1px;
   background: var(--grey-3);
 }
 
-/* caption sits at cols 5-7 */
+/* caption sits at cols 4-6 */
 .gif-col:not(.gif-col--side) .gif-caption,
 .gif-col--side .gif-caption {
   width: calc(3 * var(--grid-col-width) + 2 * var(--grid-gap));
-  margin-left: calc(-2 * var(--grid-col-width) - 2 * var(--grid-gap));
+  margin-left: calc(-3 * var(--grid-col-width) - 3 * var(--grid-gap));
 }
 
 .gif-caption strong {
@@ -503,11 +545,11 @@ body {
   border-radius: 4px;
 }
 
-/* gifs sit at cols 5-7, same as .gif-caption above */
+/* gifs sit at cols 4-6 */
 .gif-col:not(.gif-col--side) .gif-item,
 .gif-col--side .gif-item {
   width: calc(3 * var(--grid-col-width) + 2 * var(--grid-gap));
-  margin-left: calc(-2 * var(--grid-col-width) - 2 * var(--grid-gap));
+  margin-left: calc(-3 * var(--grid-col-width) - 3 * var(--grid-gap));
 }
 
 /* crops a bit of the gif's own whitespace so the content reads bigger,
@@ -595,6 +637,14 @@ body {
 @media (max-width: 768px) {
   .learn-content-wrap {
     padding-top: 140px;
+  }
+
+  /* desktop-only — marks the boundary of a 2-column sidebar (cols 1-2)
+     that doesn't exist on mobile (the index collapses to a col-1 handle
+     instead, see .point-line-plane-handle below), and would otherwise cut
+     straight through the now full-width (cols 1-6) lesson titles */
+  .learn-col-divider {
+    display: none;
   }
 
   /* no longer needs to span the whole content height to give its sticky
@@ -716,8 +766,9 @@ body {
     width: calc(6 * var(--grid-col-width) + 5 * var(--grid-gap));
     /* the clamp's floor (22px) is what actually renders at every phone
        width — narrow enough grid columns never reach its scaling midpoint
-       — so bump the floor itself here instead */
-    font-size: 28px;
+       — so bump the floor itself here instead. .lesson-number inherits
+       this (font-size: inherit), so it grows along with the title */
+    font-size: 38px;
   }
 
   /* desktop positions this absolutely in the column to .lesson-toggle's
@@ -738,30 +789,32 @@ body {
     margin-left: var(--grid-margin-x, 1.875rem);
   }
 
+  /* one column further left than the gifs-section's own col-2 start — col 1 */
   .gif-section-num {
-    left: 0;
+    left: calc(-1 * (var(--grid-col-width) + var(--grid-gap)));
   }
 
-  /* the line stays at cols 2-6 (the gifs-section's own full width), even
-     though the caption text itself is now inset to col 3 */
+  /* the line now covers cols 1-6 — one column wider than the
+     gifs-section's own box, same as the number's column, so it still
+     starts flush with .gif-section-num above */
   .gif-caption::before {
     left: calc(-1 * (var(--grid-col-width) + var(--grid-gap)));
-    width: calc(5 * var(--grid-col-width) + 4 * var(--grid-gap));
+    width: calc(6 * var(--grid-col-width) + 5 * var(--grid-gap));
   }
 
-  /* the gif/circle itself sits at cols 3-6 (1 column in from the
-     gifs-section's own col-2 start), narrower than the section it's in */
+  /* the gif/circle fills the gifs-section's own box exactly (cols 2-6) —
+     no longer inset a further column in */
   .gif-col:not(.gif-col--side) .gif-item,
   .gif-col--side .gif-item {
-    width: calc(4 * var(--grid-col-width) + 3 * var(--grid-gap));
-    margin-left: calc(var(--grid-col-width) + var(--grid-gap));
+    width: 100%;
+    margin-left: 0;
   }
 
-  /* the paragraph itself starts one column further in (col 3, not col 2) —
-     its own line stays put, only the text is indented */
+  /* the paragraph fills the gifs-section's own box exactly (cols 2-6) —
+     no longer inset a further column in */
   .gif-col:not(.gif-col--side) .gif-caption,
   .gif-col--side .gif-caption {
-    width: calc(4 * var(--grid-col-width) + 3 * var(--grid-gap));
-    margin-left: calc(var(--grid-col-width) + var(--grid-gap));
+    width: 100%;
+    margin-left: 0;
   }
 }
