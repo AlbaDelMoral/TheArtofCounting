@@ -135,15 +135,15 @@ body {
   width: calc(4 * var(--grid-col-width) + 3 * var(--grid-gap));
 }
 
-/* title itself only spans cols 3-5, inset within the wider cols 3-6 box */
+/* an intro paragraph now, not a heading — same body-copy style as
+   .gif-caption elsewhere on the page. Fills the full cols 3-6 box
+   (.intro-copy) instead of the heading's narrower 3-col inset. */
 .intro-subtitle {
-  width: calc(3 * var(--grid-col-width) + 2 * var(--grid-gap));
-  font-family: "Aeonik TRIAL";
-  font-weight: 200;
-  /* scales with the grid itself (not the viewport directly), so it tracks
-     the 3-column box's own width as it resizes */
-  font-size: clamp(22px, calc(var(--grid-col-width) * 0.38), 54px);
-  line-height: 1.1;
+  width: 100%;
+  font-family: "Rhetorik Serif TRIAL";
+  font-weight: 300;
+  font-size: 9pt;
+  line-height: 1.25;
   color: var(--grey-1);
 }
 
@@ -335,8 +335,8 @@ body {
 }
 
 /* dropdown header for each lesson (Numbers/Addition/Multiplication/Complex
-   Operations) — same text style as "Simple lessons" above (.intro-subtitle).
-   Toggling it shows/hides that lesson's .gifs-section via the same 0fr/1fr
+   Operations). Toggling it shows/hides that lesson's .gifs-section via the
+   same 0fr/1fr
    grid trick the sidebar's own subtitle dropdowns use (see
    .point-line-plane-subtitles), so nothing about the section itself below
    has to change to support being collapsible. */
@@ -447,11 +447,11 @@ body {
   scroll-margin-top: calc(var(--nav-height, 42px) + 20px);
 }
 
-/* section number sits above the line, col 3 */
+/* section number sits above the line, col 4 */
 .gif-section-num {
   position: absolute;
   top: 0;
-  left: calc(-4 * var(--grid-col-width) - 4 * var(--grid-gap));
+  left: calc(-3 * var(--grid-col-width) - 3 * var(--grid-gap));
   font-family: "Aeonik TRIAL";
   font-weight: 400;
   font-size: 22px;
@@ -471,22 +471,23 @@ body {
   margin-bottom: 36px;
 }
 
-/* horizontal line spans cols 3-9, above the caption */
+/* horizontal line still spans cols 3-9, above the caption — caption itself
+   moved to cols 5-7 below, so this offset grew to compensate */
 .gif-caption::before {
   content: "";
   position: absolute;
   top: 0;
-  left: calc(-1 * var(--grid-col-width) - 1 * var(--grid-gap));
+  left: calc(-2 * var(--grid-col-width) - 2 * var(--grid-gap));
   width: calc(7 * var(--grid-col-width) + 6 * var(--grid-gap));
   height: 1px;
   background: var(--grey-3);
 }
 
-/* caption sits at cols 4-6 */
+/* caption sits at cols 5-7 */
 .gif-col:not(.gif-col--side) .gif-caption,
 .gif-col--side .gif-caption {
   width: calc(3 * var(--grid-col-width) + 2 * var(--grid-gap));
-  margin-left: calc(-3 * var(--grid-col-width) - 3 * var(--grid-gap));
+  margin-left: calc(-2 * var(--grid-col-width) - 2 * var(--grid-gap));
 }
 
 .gif-caption strong {
@@ -502,11 +503,11 @@ body {
   border-radius: 4px;
 }
 
-/* gifs sit at cols 4-6 */
+/* gifs sit at cols 5-7, same as .gif-caption above */
 .gif-col:not(.gif-col--side) .gif-item,
 .gif-col--side .gif-item {
   width: calc(3 * var(--grid-col-width) + 2 * var(--grid-gap));
-  margin-left: calc(-3 * var(--grid-col-width) - 3 * var(--grid-gap));
+  margin-left: calc(-2 * var(--grid-col-width) - 2 * var(--grid-gap));
 }
 
 /* crops a bit of the gif's own whitespace so the content reads bigger,
@@ -701,35 +702,40 @@ body {
     width: calc(5 * var(--grid-col-width) + 4 * var(--grid-gap));
   }
 
-  /* cols 3-6 — one column further in than .gifs-section's own cols 2-6,
-     leaving col 2 clear for .lesson-number, same col-3-clear pattern as
-     desktop */
+  /* full cols 1-6 — wider than .gifs-section's own cols 2-6 on purpose:
+     the dropdown header row (number + title) is independent of how its
+     content is indented once open. The number no longer has a column of
+     its own further left to sit in (col 1 is the page edge already), so
+     it moves inline instead — see the flex layout + .lesson-number
+     override just below. */
   .lesson-toggle {
-    margin-left: calc(
-      var(--grid-margin-x, 1.875rem) + 2 * var(--grid-col-width) + 2 *
-        var(--grid-gap)
-    );
-    width: calc(4 * var(--grid-col-width) + 3 * var(--grid-gap));
-    /* the shared clamp's floor (22px) is what actually renders at every
-       phone width — narrow enough grid columns never reach its scaling
-       midpoint — so bump the floor itself here instead */
+    display: flex;
+    align-items: baseline;
+    gap: var(--grid-gap);
+    margin-left: var(--grid-margin-x, 1.875rem);
+    width: calc(6 * var(--grid-col-width) + 5 * var(--grid-gap));
+    /* the clamp's floor (22px) is what actually renders at every phone
+       width — narrow enough grid columns never reach its scaling midpoint
+       — so bump the floor itself here instead */
     font-size: 28px;
   }
 
-  /* same floor-bump as .lesson-toggle just above, same reason — "Simple
-     lessons" shares that one's text style on purpose (see the comment
-     above .lesson-toggle) */
-  .intro-subtitle {
-    font-size: 28px;
+  /* desktop positions this absolutely in the column to .lesson-toggle's
+     left; mobile has no such column to borrow (the toggle already starts
+     at col 1), so it becomes a normal flex child instead, sized to one
+     column's width so the title after it still lines up like desktop's
+     col-4 start does */
+  .lesson-number {
+    position: static;
+    transform: none;
+    flex: 0 0 var(--grid-col-width);
   }
 
-  /* cols 2-6 — same span as .gifs-section/.lesson-number above, one column
-     wider than the title so the line still runs under the number too */
+  /* cols 1-6 — same full span as .lesson-toggle above, now that the
+     number lives inside that span instead of a column to its left */
   .lesson-divider {
-    width: calc(5 * var(--grid-col-width) + 4 * var(--grid-gap));
-    margin-left: calc(
-      var(--grid-margin-x, 1.875rem) + var(--grid-col-width) + var(--grid-gap)
-    );
+    width: calc(6 * var(--grid-col-width) + 5 * var(--grid-gap));
+    margin-left: var(--grid-margin-x, 1.875rem);
   }
 
   .gif-section-num {
