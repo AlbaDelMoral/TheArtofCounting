@@ -94,17 +94,31 @@ body {
      it only pushes the in-flow content down, same as a plain margin
      would look, but without dragging the menu down with it */
   padding-top: 250px;
+  /* room after the last lesson (Complex Operations) so it doesn't end
+     flush against the bottom edge of the page */
+  padding-bottom: 150px;
 }
 
 /* absolutely positioned at full height of .learn-content-wrap so it doesn't
    push the sections down, but still gives the sticky child inside it a real
-   range to stick within — a zero-height wrapper gives sticky no room to move */
+   range to stick within — a zero-height wrapper gives sticky no room to move.
+   Its own box spans the full width/height of the content column (inset:0),
+   not just the cols 1-2 the sidebar actually renders in, so without
+   pointer-events:none here it silently swallows clicks meant for anything
+   underneath it across the ENTIRE page (e.g. the lesson dropdown headers in
+   cols 7-9) — only its two actual interactive children get it back. */
 .point-line-plane-wrap {
   position: absolute;
   inset: 0;
   margin-top: 80px;
   overflow: visible;
   z-index: 2;
+  pointer-events: none;
+}
+
+.point-line-plane-wrap > .point-line-plane,
+.point-line-plane-wrap > .point-line-plane-handle {
+  pointer-events: auto;
 }
 
 /* cols 3-6, right where .learn-content-wrap starts — just below the hero
@@ -318,6 +332,82 @@ body {
     var(--grid-margin-x, 1.875rem) + var(--grid-col-width) + var(--grid-gap)
   );
   width: var(--grid-col-width);
+}
+
+/* dropdown header for each lesson (Numbers/Addition/Multiplication/Complex
+   Operations) — same text style as "Simple lessons" above (.intro-subtitle).
+   Toggling it shows/hides that lesson's .gifs-section via the same 0fr/1fr
+   grid trick the sidebar's own subtitle dropdowns use (see
+   .point-line-plane-subtitles), so nothing about the section itself below
+   has to change to support being collapsible. */
+.lesson-toggle {
+  display: block;
+  /* cols 3-9, same span .gif-caption::before's divider line already uses,
+     not cols 7-9 where the section's own caption/gif content sits */
+  width: calc(7 * var(--grid-col-width) + 6 * var(--grid-gap));
+  margin-left: calc(
+    var(--grid-margin-x, 1.875rem) + 2 * var(--grid-col-width) + 2 *
+      var(--grid-gap)
+  );
+  padding: 0;
+  border: none;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  font-family: "Aeonik TRIAL";
+  font-weight: 200;
+  font-size: clamp(22px, calc(var(--grid-col-width) * 0.38), 54px);
+  line-height: 1.1;
+  color: var(--grey-1);
+}
+
+.lesson-dropdown {
+  display: grid;
+  grid-template-rows: 0fr;
+  overflow: hidden;
+  transition: grid-template-rows 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.lesson-dropdown.is-open {
+  grid-template-rows: 1fr;
+}
+
+/* this is the element the 0fr/1fr grid track above actually measures and
+   sizes — it must carry NO padding/border of its own, or that padding
+   becomes a hard floor under the row's height even at 0fr (padding always
+   adds to a box's rendered size, independent of how small its content box
+   is told to be). overflow:hidden is what then actually clips
+   .lesson-dropdown-content's padding out of view once the row shrinks —
+   min-height:0 alone only lets the ROW shrink past the item's content
+   size, it doesn't hide what's still technically inside it. Same split
+   the sidebar's own .point-line-plane-subtitles/-inner/-track already
+   uses, for the same reason. */
+.lesson-dropdown-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* title-to-first-subsection spacing lives HERE — one level deeper than
+   the box the grid track measures — entirely separate from
+   .lesson-divider's own margin outside it, so tuning one can never
+   visually bleed into the other */
+.lesson-dropdown-content {
+  padding-top: 50px;
+}
+
+/* separates one lesson's dropdown from the next — same cols 3-9 span as
+   the toggle above. Sits closer to the title below it than to the content
+   above it (the content above already has .gifs-section's own trapped
+   margin-bottom giving it room). */
+.lesson-divider {
+  width: calc(7 * var(--grid-col-width) + 6 * var(--grid-gap));
+  margin: 15px 0 6px
+    calc(
+      var(--grid-margin-x, 1.875rem) + 2 * var(--grid-col-width) + 2 *
+        var(--grid-gap)
+    );
+  height: 1px;
+  background: var(--grey-3);
 }
 
 .gifs-section {
@@ -595,6 +685,21 @@ body {
       var(--grid-margin-x, 1.875rem) + var(--grid-col-width) + var(--grid-gap)
     );
     width: calc(5 * var(--grid-col-width) + 4 * var(--grid-gap));
+  }
+
+  /* same cols 2-6 shift as .gifs-section above, so the lesson header lines
+     up with its own section's content instead of the desktop cols 7-9 */
+  .lesson-toggle {
+    margin-left: calc(
+      var(--grid-margin-x, 1.875rem) + var(--grid-col-width) + var(--grid-gap)
+    );
+    width: calc(5 * var(--grid-col-width) + 4 * var(--grid-gap));
+  }
+
+  /* the extra spacing/divider between lessons is a desktop-only addition —
+     mobile's own layout wasn't asked to change here */
+  .lesson-divider {
+    display: none;
   }
 
   .gif-section-num {

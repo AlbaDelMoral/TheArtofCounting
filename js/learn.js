@@ -78,6 +78,25 @@
 })();
 
 
+// lesson dropdowns — each main content section (Numbers/Addition/
+// Multiplication/Complex Operations) can be shown/hidden independently by
+// clicking its own heading. Purely a visibility toggle: it doesn't touch the
+// sidebar index or scroll-spy above.
+(function () {
+  const toggles = Array.from(document.querySelectorAll(".lesson-toggle"));
+  toggles.forEach((toggle) => {
+    const dropdown = toggle.nextElementSibling;
+    if (!dropdown || !dropdown.classList.contains("lesson-dropdown")) return;
+    toggle.addEventListener("click", () => {
+      const isOpen = !dropdown.classList.contains("is-open");
+      dropdown.classList.toggle("is-open", isOpen);
+      toggle.classList.toggle("is-open", isOpen);
+      toggle.setAttribute("aria-expanded", isOpen);
+    });
+  });
+})();
+
+
 // mobile-only: the index collapses to a slim dot handle docked in col 1
 // (see css/learn.css); tapping it expands the full list out to the right.
 // Tapping any link while expanded lets it jump as normal, then collapses
