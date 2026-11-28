@@ -10,10 +10,23 @@ const SHOW_GRID_OVERLAY = true;
 // scrollbar or a fixed-position right/left offset does, so rather than
 // lean on either, this measures the one number that's unambiguous by
 // definition and pushes it in directly.
+// a real (non-overlay) scrollbar's own track sits OUTSIDE clientWidth, but
+// a fixed-position element's right:Xpx is measured from the full window
+// edge in this engine (innerWidth, scrollbar included) rather than from
+// clientWidth — so right:25px alone lands 25px from the window's true
+// edge, with the scrollbar's track (however wide it renders) eating into
+// that 25px from the outside in. --scrollbar-width lets anything using
+// right: var(--grid-margin-x) add this back in, so the margin stays clear
+// of the scrollbar instead of sitting partly underneath it. 0px whenever
+// the scrollbar is an overlay one that reserves no space of its own.
 function updateViewportWidth() {
   document.documentElement.style.setProperty(
     "--viewport-width",
     `${document.documentElement.clientWidth}px`,
+  );
+  document.documentElement.style.setProperty(
+    "--scrollbar-width",
+    `${window.innerWidth - document.documentElement.clientWidth}px`,
   );
 }
 updateViewportWidth();

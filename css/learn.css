@@ -341,12 +341,12 @@ body {
    .point-line-plane-subtitles), so nothing about the section itself below
    has to change to support being collapsible. */
 .lesson-toggle {
+  position: relative;
   display: block;
-  /* cols 3-9, same span .gif-caption::before's divider line already uses,
-     not cols 7-9 where the section's own caption/gif content sits */
-  width: calc(7 * var(--grid-col-width) + 6 * var(--grid-gap));
+  /* cols 4-9 — col 3 is left clear for .lesson-number */
+  width: calc(6 * var(--grid-col-width) + 5 * var(--grid-gap));
   margin-left: calc(
-    var(--grid-margin-x, 1.875rem) + 2 * var(--grid-col-width) + 2 *
+    var(--grid-margin-x, 1.875rem) + 3 * var(--grid-col-width) + 3 *
       var(--grid-gap)
   );
   padding: 0;
@@ -359,6 +359,20 @@ body {
   font-size: clamp(22px, calc(var(--grid-col-width) * 0.38), 54px);
   line-height: 1.1;
   color: var(--grey-1);
+}
+
+/* 1/2/3/4 — sits in col 3, one column+gap to the left of the title, same
+   type style as the title itself (inherits from .lesson-toggle) */
+.lesson-number {
+  position: absolute;
+  top: 50%;
+  left: calc(-1 * var(--grid-col-width) - var(--grid-gap));
+  transform: translateY(-50%);
+  font-family: inherit;
+  font-weight: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  color: inherit;
 }
 
 .lesson-dropdown {
@@ -687,19 +701,35 @@ body {
     width: calc(5 * var(--grid-col-width) + 4 * var(--grid-gap));
   }
 
-  /* same cols 2-6 shift as .gifs-section above, so the lesson header lines
-     up with its own section's content instead of the desktop cols 7-9 */
+  /* cols 3-6 — one column further in than .gifs-section's own cols 2-6,
+     leaving col 2 clear for .lesson-number, same col-3-clear pattern as
+     desktop */
   .lesson-toggle {
+    margin-left: calc(
+      var(--grid-margin-x, 1.875rem) + 2 * var(--grid-col-width) + 2 *
+        var(--grid-gap)
+    );
+    width: calc(4 * var(--grid-col-width) + 3 * var(--grid-gap));
+    /* the shared clamp's floor (22px) is what actually renders at every
+       phone width — narrow enough grid columns never reach its scaling
+       midpoint — so bump the floor itself here instead */
+    font-size: 28px;
+  }
+
+  /* same floor-bump as .lesson-toggle just above, same reason — "Simple
+     lessons" shares that one's text style on purpose (see the comment
+     above .lesson-toggle) */
+  .intro-subtitle {
+    font-size: 28px;
+  }
+
+  /* cols 2-6 — same span as .gifs-section/.lesson-number above, one column
+     wider than the title so the line still runs under the number too */
+  .lesson-divider {
+    width: calc(5 * var(--grid-col-width) + 4 * var(--grid-gap));
     margin-left: calc(
       var(--grid-margin-x, 1.875rem) + var(--grid-col-width) + var(--grid-gap)
     );
-    width: calc(5 * var(--grid-col-width) + 4 * var(--grid-gap));
-  }
-
-  /* the extra spacing/divider between lessons is a desktop-only addition —
-     mobile's own layout wasn't asked to change here */
-  .lesson-divider {
-    display: none;
   }
 
   .gif-section-num {

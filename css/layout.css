@@ -43,16 +43,18 @@
    3rd item joined — each item's own text width throws off column math
    that was never meant to double as inter-item spacing). The pill's own
    box is still 3 columns wide, pinned to the right margin the same way
-   the logo is pinned to the left one — safe now that base.css reserves
-   the scrollbar's track unconditionally (see html's overflow-y there),
-   so that edge never moves.
+   the logo is pinned to the left one — base.css's overflow-y:scroll keeps
+   that edge from moving, but right:Npx alone is measured from the full
+   window edge (scrollbar included), so + --scrollbar-width (js/grid-
+   overlay.js) is what actually keeps the margin clear of the scrollbar
+   itself rather than letting it render inside that space.
    Vertically, everything is bottom-aligned with the logo's own bottom edge
    (logo height: 20px, see .nav-logo-img). */
 .nav-links {
   position: fixed;
   top: calc(var(--grid-margin-top, 1.25rem) - 2px);
   width: calc(3 * var(--grid-col-width) + 2 * var(--grid-gap));
-  right: var(--grid-margin-x, 1.875rem);
+  right: calc(var(--grid-margin-x, 1.875rem) + var(--scrollbar-width, 0px));
   height: 22px;
   z-index: 101;
   display: flex;
@@ -187,8 +189,9 @@
     top: calc(var(--grid-margin-top, 1.25rem) - 2px);
     /* same right margin every other mobile content uses (see home-hero.css,
        learn.css) — not the desktop pill's column math, which lands an
-       extra grid-gap further in than the page's actual margin */
-    right: var(--grid-margin-x, 1.875rem);
+       extra grid-gap further in than the page's actual margin. Plus
+       --scrollbar-width, same reason as the desktop pill above. */
+    right: calc(var(--grid-margin-x, 1.875rem) + var(--scrollbar-width, 0px));
     z-index: 101;
     display: flex;
     align-items: center;
