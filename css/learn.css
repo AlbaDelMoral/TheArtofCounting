@@ -569,6 +569,14 @@ body {
   transform: translate(-50%, -50%);
 }
 
+/* 2.1's gif needs a smaller crop than the rest, shifted left within its
+   frame so more of the content's left side shows */
+#addition-circle-intro .gif-frame-img {
+  left: 47.3%;
+  width: 110%;
+  height: 110%;
+}
+
 .gif-media-row {
   display: flex;
   align-items: flex-start;
@@ -585,6 +593,18 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+/* double-width gif — same height as the normal square gif containers,
+   but spans cols 4-9 instead of 4-6 */
+.gif-item--wide {
+  aspect-ratio: auto;
+  height: calc(3 * var(--grid-col-width) + 2 * var(--grid-gap));
+}
+
+.gif-col:not(.gif-col--side) .gif-item--wide,
+.gif-col--side .gif-item--wide {
+  width: calc(6 * var(--grid-col-width) + 5 * var(--grid-gap));
 }
 
 .gif-item-circle-text {
@@ -808,6 +828,14 @@ body {
   .gif-col--side .gif-item {
     width: 100%;
     margin-left: 0;
+  }
+
+  /* the wide gif is long enough to earn the full cols 1-6 instead of the
+     gifs-section's own narrower cols 2-6 box */
+  .gif-col:not(.gif-col--side) .gif-item--wide,
+  .gif-col--side .gif-item--wide {
+    width: calc(6 * var(--grid-col-width) + 5 * var(--grid-gap));
+    margin-left: calc(-1 * (var(--grid-col-width) + var(--grid-gap)));
   }
 
   /* the paragraph fills the gifs-section's own box exactly (cols 2-6) —
