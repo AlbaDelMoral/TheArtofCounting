@@ -1032,16 +1032,46 @@ function createPanel() {
   display.attribute("spellcheck", "false");
   display.parent(customSection);
 
+  // tells the viewer an unparseable expression is a written mistake, not
+  // the page silently failing — cleared as soon as they edit again or type
+  // something valid, never requires them to notice it timed out
+  const calcError = createDiv("").class("calc-error");
+  calcError.parent(customSection);
+  let _calcErrorTimeout = null;
+  function _showCalcError(msg) {
+    calcError.html(msg);
+    calcError.elt.classList.add("calc-error--visible");
+    clearTimeout(_calcErrorTimeout);
+    _calcErrorTimeout = setTimeout(() => {
+      calcError.elt.classList.remove("calc-error--visible");
+    }, 4000);
+  }
+  function _clearCalcError() {
+    calcError.elt.classList.remove("calc-error--visible");
+    clearTimeout(_calcErrorTimeout);
+  }
+  display.elt.addEventListener("input", _clearCalcError);
+
   function applyInput() {
     const raw = display.value();
     const mode = _detectMode(raw);
     if (!mode) return;
 
     if (mode === "multiplication") {
-      if (!applyMultiplication(raw)) return; // switches to multiplication mode internally
+      if (!applyMultiplication(raw)) {
+        _showCalcError(
+          "Couldn't read that expression — use a period for decimals (e.g. 4.69), not a comma.",
+        );
+        return;
+      }
     } else if (mode === "operations") {
       const parsed = parseChainsWithMult(raw);
-      if (!parsed.length) return;
+      if (!parsed.length) {
+        _showCalcError(
+          "Couldn't read that expression — use a period for decimals (e.g. 4.69), not a comma.",
+        );
+        return;
+      }
       customOps = parsed;
       generateChainData();
       setActiveMode("operations");
@@ -1050,10 +1080,17 @@ function createPanel() {
         .trim()
         .split(/[\s,]+/)
         .filter((t) => /^-?\d+(\.\d+)?$/.test(t));
+      if (raw.trim() && !tokens.length) {
+        _showCalcError(
+          "Couldn't read that expression — separate numbers with commas, and use a period for decimals.",
+        );
+        return;
+      }
       customNums = tokens;
       generateCompositionData();
       setActiveMode("numbers");
     }
+    _clearCalcError();
     redraw();
   }
 

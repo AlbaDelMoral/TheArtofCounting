@@ -598,6 +598,11 @@ body {
   height: 120%;
 }
 
+#addition-negative-numbers .gif-frame-img {
+  width: 120%;
+  height: 120%;
+}
+
 /* 2.3's gif stays the normal cols 4-6 width on bigger screens, instead of
    the cols 4-9 that .gif-item--wide gives everything else — mobile keeps
    the full-width behavior from the media query below */
