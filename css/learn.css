@@ -8,12 +8,28 @@ body {
 
 .intro-section {
   position: relative;
+  overflow: hidden;
   display: flex;
   align-items: flex-end;
   width: 100%;
   height: 80vh;
-  background: #ffffff url("../assets/images/learn/intro-bg.webp") center / cover
-    no-repeat;
+  background: #ffffff;
+}
+
+/* container (.intro-section) is sized by the viewport; this image is sized
+   and positioned independently inside it, like .gif-frame-img — resizing
+   the container never rescales the image, it only changes how much of it
+   is visible */
+.intro-bg-img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 95%;
+  transform: translate(-50%, -50%);
+  z-index: 0;
 }
 
 .intro-shape {
@@ -158,7 +174,7 @@ body {
    (.intro-copy) instead of the heading's narrower 3-col inset. */
 .intro-subtitle {
   width: 100%;
-  font-family: "Rhetorik Serif TRIAL";
+  font-family: "Rhetorik Serif";
   font-weight: 300;
   font-size: 9pt;
   line-height: 1.25;
@@ -168,7 +184,7 @@ body {
 .intro-copy-body {
   display: none; /* taken out for now, not deleted */
   margin-top: 170px;
-  font-family: "Rhetorik Serif TRIAL";
+  font-family: "Rhetorik Serif";
   font-weight: 400;
   font-size: 8pt;
   text-transform: uppercase;
@@ -506,7 +522,7 @@ body {
   position: relative;
   margin-top: 26px;
   padding-top: 4px;
-  font-family: "Rhetorik Serif TRIAL";
+  font-family: "Rhetorik Serif";
   font-size: 9pt;
   font-weight: 300;
   line-height: 1.25;
@@ -533,7 +549,7 @@ body {
 }
 
 .gif-caption strong {
-  font-family: "Rhetorik Serif TRIAL";
+  font-family: "Rhetorik Serif";
   font-weight: 500;
   color: var(--grey-1);
 }
@@ -573,6 +589,11 @@ body {
    frame so more of the content's left side shows */
 #addition-circle-intro .gif-frame-img {
   left: 47.3%;
+  width: 110%;
+  height: 110%;
+}
+
+#addition-specific-digits .gif-frame-img {
   width: 110%;
   height: 110%;
 }

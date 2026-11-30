@@ -205,72 +205,44 @@
 }
 
 @font-face {
-  font-family: "Rhetorik Serif TRIAL";
-  src: url("../assets/fonts/RhetorikSerif-ThinTrial.otf") format("opentype");
-  font-weight: 100;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Rhetorik Serif TRIAL";
-  src: url("../assets/fonts/RhetorikSerif-ThinItalicTrial.otf") format("opentype");
-  font-weight: 100;
-  font-style: italic;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Rhetorik Serif TRIAL";
-  src: url("../assets/fonts/RhetorikSerif-LightTrial.otf") format("opentype");
+  font-family: "Rhetorik Serif";
+  src: url("../assets/fonts/RhetorikSerif-Light.woff2") format("woff2");
   font-weight: 300;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
-  font-family: "Rhetorik Serif TRIAL";
-  src: url("../assets/fonts/RhetorikSerif-LightItalicTrial.otf") format("opentype");
+  font-family: "Rhetorik Serif";
+  src: url("../assets/fonts/RhetorikSerif-LightItalic.woff2") format("woff2");
   font-weight: 300;
   font-style: italic;
   font-display: swap;
 }
 @font-face {
-  font-family: "Rhetorik Serif TRIAL";
-  src: url("../assets/fonts/RhetorikSerif-RegularTrial.otf") format("opentype");
+  font-family: "Rhetorik Serif";
+  src: url("../assets/fonts/RhetorikSerif-Regular.woff2") format("woff2");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
-  font-family: "Rhetorik Serif TRIAL";
-  src: url("../assets/fonts/RhetorikSerif-ItalicTrial.otf") format("opentype");
+  font-family: "Rhetorik Serif";
+  src: url("../assets/fonts/RhetorikSerif-Italic.woff2") format("woff2");
   font-weight: 400;
   font-style: italic;
   font-display: swap;
 }
 @font-face {
-  font-family: "Rhetorik Serif TRIAL";
-  src: url("../assets/fonts/RhetorikSerif-MediumTrial.otf") format("opentype");
+  font-family: "Rhetorik Serif";
+  src: url("../assets/fonts/RhetorikSerif-Medium.woff2") format("woff2");
   font-weight: 500;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
-  font-family: "Rhetorik Serif TRIAL";
-  src: url("../assets/fonts/RhetorikSerif-MediumItalicTrial.otf") format("opentype");
+  font-family: "Rhetorik Serif";
+  src: url("../assets/fonts/RhetorikSerif-MediumItalic.woff2") format("woff2");
   font-weight: 500;
-  font-style: italic;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Rhetorik Serif TRIAL";
-  src: url("../assets/fonts/RhetorikSerif-BoldTrial.otf") format("opentype");
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Rhetorik Serif TRIAL";
-  src: url("../assets/fonts/RhetorikSerif-BoldItalicTrial.otf") format("opentype");
-  font-weight: 700;
   font-style: italic;
   font-display: swap;
 }
