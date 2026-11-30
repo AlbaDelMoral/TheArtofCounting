@@ -594,8 +594,17 @@ body {
 }
 
 #addition-specific-digits .gif-frame-img {
-  width: 110%;
-  height: 110%;
+  width: 120%;
+  height: 120%;
+}
+
+/* 2.3's gif stays the normal cols 4-6 width on bigger screens, instead of
+   the cols 4-9 that .gif-item--wide gives everything else — mobile keeps
+   the full-width behavior from the media query below */
+@media (min-width: 769px) {
+  #addition-specific-digits .gif-item--wide {
+    width: calc(3 * var(--grid-col-width) + 2 * var(--grid-gap));
+  }
 }
 
 .gif-media-row {
