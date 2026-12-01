@@ -924,20 +924,14 @@ body {
     width: calc(6 * var(--grid-col-width) + 5 * var(--grid-gap));
   }
 
-  /* the gif/circle fills the gifs-section's own box exactly (cols 2-6) —
-     no longer inset a further column in */
+  /* every gif/video (plain or --wide) fills the gifs-section's own box
+     exactly — cols 2-6 — instead of --wide's own cols 1-6 expansion */
   .gif-col:not(.gif-col--side) .gif-item,
-  .gif-col--side .gif-item {
-    width: 100%;
-    margin-left: 0;
-  }
-
-  /* the wide gif is long enough to earn the full cols 1-6 instead of the
-     gifs-section's own narrower cols 2-6 box */
+  .gif-col--side .gif-item,
   .gif-col:not(.gif-col--side) .gif-item--wide,
   .gif-col--side .gif-item--wide {
-    width: calc(6 * var(--grid-col-width) + 5 * var(--grid-gap));
-    margin-left: calc(-1 * (var(--grid-col-width) + var(--grid-gap)));
+    width: 100%;
+    margin-left: 0;
   }
 
   /* the paragraph fills the gifs-section's own box exactly (cols 2-6) —
