@@ -154,7 +154,7 @@ function _drawHBand(x1, y, x2, bw, col, filled) {
   push(); blendMode(BLEND); rectMode(CORNERS);
   if (filled) { fill(col); noStroke(); }
   else        { noFill(); stroke(col); strokeWeight(Math.max(0.3, bw * OUTLINE_STROKE_RATIO)); }
-  rect(x1, y - bw / 2, x2, y + bw / 2, bw / 2);
+  rect(x1, y - bw / 2, x2, y + bw / 2, 0);
   pop();
 }
 
@@ -164,7 +164,7 @@ function _drawVBand(x, y1, y2, bw, col, filled) {
   push(); blendMode(BLEND); rectMode(CORNERS);
   if (filled) { fill(col); noStroke(); }
   else        { noFill(); stroke(col); strokeWeight(Math.max(0.3, bw * OUTLINE_STROKE_RATIO)); }
-  rect(x - bw / 2, y1, x + bw / 2, y2, bw / 2);
+  rect(x - bw / 2, y1, x + bw / 2, y2, 0);
   pop();
 }
 

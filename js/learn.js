@@ -64,6 +64,55 @@
 
   allSubSections.forEach(({ section }) => observer.observe(section));
 
+  // every nav link's target section lives inside a .lesson-dropdown that's
+  // collapsed (0 height) until its own .lesson-toggle has been clicked (see
+  // the lesson-dropdowns IIFE below). Jumping to a link while its dropdown
+  // is still closed used to scroll to wherever that collapsed box happened
+  // to be, landing well past the intended section. So: open the right
+  // dropdown first, then scroll once it has actually finished expanding.
+  function openLessonDropdown(section) {
+    const dropdown = section.closest(".lesson-dropdown");
+    if (!dropdown || dropdown.classList.contains("is-open")) return null;
+    dropdown.classList.add("is-open");
+    const toggle = document.querySelector(
+      `.lesson-toggle[aria-controls="${dropdown.dataset.dropdown}"]`
+    );
+    if (toggle) {
+      toggle.classList.add("is-open");
+      toggle.setAttribute("aria-expanded", "true");
+    }
+    return dropdown;
+  }
+
+  function jumpToLink(link) {
+    const section = document.querySelector(link.getAttribute("href"));
+    if (!section) return;
+    const openedDropdown = openLessonDropdown(section);
+    const scroll = () => section.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (openedDropdown) {
+      let done = false;
+      const runOnce = () => {
+        if (done) return;
+        done = true;
+        scroll();
+      };
+      openedDropdown.addEventListener("transitionend", runOnce, { once: true });
+      setTimeout(runOnce, 550); // fallback in case transitionend never fires
+    } else {
+      scroll();
+    }
+    history.replaceState(null, "", link.getAttribute("href"));
+  }
+
+  [...chapters.map((c) => c.title), ...chapters.flatMap((c) => c.subLinks)].forEach(
+    (link) => {
+      link.addEventListener("click", (e) => {
+        e.preventDefault();
+        jumpToLink(link);
+      });
+    }
+  );
+
   // re-measure on resize/font-load — the subtitle text wraps differently at
   // different widths, which shifts each link's offsetTop
   function remeasureDot() {

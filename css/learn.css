@@ -603,6 +603,28 @@ body {
   height: 120%;
 }
 
+#multiplication-specific-digits .gif-frame-img {
+  left: 49%;
+  width: 120%;
+  height: 120%;
+}
+
+#multiplication-powers-of-ten .gif-frame-img {
+  width: 105%;
+  height: 105%;
+}
+
+#multiplication-series .gif-frame-img {
+  width: 110%;
+  height: 110%;
+}
+
+/* 3.4's diagram is a plain (non-cropped) SVG — show the whole thing
+   instead of cover's crop-to-fill */
+#multiplication-negative-numbers .gif-item--wide {
+  object-fit: contain;
+}
+
 /* 2.3's gif stays the normal cols 4-6 width on bigger screens, instead of
    the cols 4-9 that .gif-item--wide gives everything else — mobile keeps
    the full-width behavior from the media query below */
