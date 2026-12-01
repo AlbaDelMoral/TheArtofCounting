@@ -483,6 +483,42 @@ body {
   background: var(--grey-3);
 }
 
+/* "close <section>" link at the bottom of each lesson's content — same
+   cols 3-9 span as .lesson-divider above it, dim by default like the
+   sidebar's own subtitle links, full color on hover */
+.lesson-close {
+  display: block;
+  width: calc(7 * var(--grid-col-width) + 6 * var(--grid-gap));
+  margin: 40px 0 0
+    calc(
+      var(--grid-margin-x, 1.875rem) + 2 * var(--grid-col-width) + 2 *
+        var(--grid-gap)
+    );
+  padding: 0;
+  border: none;
+  background: none;
+  text-align: right;
+  cursor: pointer;
+  font-family: "Aeonik TRIAL";
+  font-weight: 400;
+  font-size: 9pt;
+  letter-spacing: 0.03em;
+  color: var(--grey-1);
+  opacity: 0.45;
+  transition: opacity 0.2s ease;
+}
+
+.lesson-close:hover {
+  opacity: 1;
+}
+
+.lesson-close-icon {
+  display: inline-block;
+  margin-right: 6px;
+  font-size: 1.15em;
+  line-height: 1;
+}
+
 .gifs-section {
   position: relative;
   z-index: 1;
@@ -866,6 +902,11 @@ body {
   /* cols 1-6 — same full span as .lesson-toggle above, now that the
      number lives inside that span instead of a column to its left */
   .lesson-divider {
+    width: calc(6 * var(--grid-col-width) + 5 * var(--grid-gap));
+    margin-left: var(--grid-margin-x, 1.875rem);
+  }
+
+  .lesson-close {
     width: calc(6 * var(--grid-col-width) + 5 * var(--grid-gap));
     margin-left: var(--grid-margin-x, 1.875rem);
   }

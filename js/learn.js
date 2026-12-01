@@ -132,15 +132,37 @@
 // clicking its own heading. Purely a visibility toggle: it doesn't touch the
 // sidebar index or scroll-spy above.
 (function () {
-  const toggles = Array.from(document.querySelectorAll(".lesson-toggle"));
-  toggles.forEach((toggle) => {
-    const dropdown = toggle.nextElementSibling;
-    if (!dropdown || !dropdown.classList.contains("lesson-dropdown")) return;
-    toggle.addEventListener("click", () => {
-      const isOpen = !dropdown.classList.contains("is-open");
-      dropdown.classList.toggle("is-open", isOpen);
-      toggle.classList.toggle("is-open", isOpen);
-      toggle.setAttribute("aria-expanded", isOpen);
+  const pairs = Array.from(document.querySelectorAll(".lesson-toggle"))
+    .map((toggle) => {
+      const dropdown = toggle.nextElementSibling;
+      if (!dropdown || !dropdown.classList.contains("lesson-dropdown")) return null;
+      return { toggle, dropdown };
+    })
+    .filter(Boolean);
+
+  function setOpen(pair, isOpen) {
+    pair.dropdown.classList.toggle("is-open", isOpen);
+    pair.toggle.classList.toggle("is-open", isOpen);
+    pair.toggle.setAttribute("aria-expanded", isOpen);
+  }
+
+  pairs.forEach((pair) => {
+    pair.toggle.addEventListener("click", () => {
+      setOpen(pair, !pair.dropdown.classList.contains("is-open"));
+    });
+  });
+
+  // "close <section>" button at the end of each lesson — scrolls back up to
+  // the section's own heading before collapsing it, so closing never leaves
+  // you looking at whatever used to sit below the now-collapsed content
+  Array.from(document.querySelectorAll(".lesson-close")).forEach((button) => {
+    const pair = pairs.find(
+      (p) => p.dropdown.dataset.dropdown === button.dataset.dropdown
+    );
+    if (!pair) return;
+    button.addEventListener("click", () => {
+      pair.toggle.scrollIntoView({ behavior: "smooth", block: "start" });
+      setOpen(pair, false);
     });
   });
 })();
