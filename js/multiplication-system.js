@@ -154,7 +154,7 @@ function _drawHBand(x1, y, x2, bw, col, filled) {
   push(); blendMode(BLEND); rectMode(CORNERS);
   if (filled) { fill(col); noStroke(); }
   else        { noFill(); stroke(col); strokeWeight(Math.max(0.3, bw * OUTLINE_STROKE_RATIO)); }
-  rect(x1, y - bw / 2, x2, y + bw / 2, 0);
+  rect(x1, y - bw / 2, x2, y + bw / 2, bw / 2);
   pop();
 }
 
@@ -164,25 +164,29 @@ function _drawVBand(x, y1, y2, bw, col, filled) {
   push(); blendMode(BLEND); rectMode(CORNERS);
   if (filled) { fill(col); noStroke(); }
   else        { noFill(); stroke(col); strokeWeight(Math.max(0.3, bw * OUTLINE_STROKE_RATIO)); }
-  rect(x - bw / 2, y1, x + bw / 2, y2, 0);
+  rect(x - bw / 2, y1, x + bw / 2, y2, bw / 2);
   pop();
 }
 
-// One horizontal op-chain band at y, circles evenly from cL to cR
-function _drawOpHBand(y, tokens, cL, cR, CR, marginRatio) {
+// One horizontal op-chain band at y, circles evenly from cL to cR.
+// beltColor ties the pill(s) to this row-group's own digit/tier color
+// (same convention as the other operand's bands); outlineW matches the
+// pill's outline stroke to the digit bands' own outline thickness.
+function _drawOpHBand(y, tokens, cL, cR, CR, marginRatio, beltColor, outlineW) {
   const n   = tokens.length;
   const pos = tokens.map((_, i) => [
     n === 1 ? (cL + cR) / 2 : cL + (i / (n - 1)) * (cR - cL),
     y,
   ]);
   const beltR = CR * (1 + marginRatio);
+  const col = _p5ToCss(beltColor || MUL_COL.hCol);
 
   // Pass 1 — belts (behind circles)
   for (let i = 0; i < n - 1; i++) {
     const local = tokens[i].val * tokens[i].sign + tokens[i + 1].val * tokens[i + 1].sign;
     drawBelt(pos[i][0], pos[i][1], beltR,
              pos[i+1][0], pos[i+1][1], beltR,
-             local >= 0, MUL_COL.chains[i % 4]);
+             local >= 0, col, null, outlineW);
   }
 
   // Pass 2 — circles (in front of belts)
@@ -198,21 +202,23 @@ function _drawOpHBand(y, tokens, cL, cR, CR, marginRatio) {
   }
 }
 
-// One vertical op-chain band at x, circles evenly from cT to cB
-function _drawOpVBand(x, tokens, cT, cB, CR, marginRatio) {
+// One vertical op-chain band at x, circles evenly from cT to cB.
+// beltColor/outlineW — see _drawOpHBand.
+function _drawOpVBand(x, tokens, cT, cB, CR, marginRatio, beltColor, outlineW) {
   const n   = tokens.length;
   const pos = tokens.map((_, i) => [
     x,
     n === 1 ? (cT + cB) / 2 : cT + (i / (n - 1)) * (cB - cT),
   ]);
   const beltR = CR * (1 + marginRatio);
+  const col = _p5ToCss(beltColor || MUL_COL.vCol);
 
   // Pass 1 — belts
   for (let i = 0; i < n - 1; i++) {
     const local = tokens[i].val * tokens[i].sign + tokens[i + 1].val * tokens[i + 1].sign;
     drawBelt(pos[i][0], pos[i][1], beltR,
              pos[i+1][0], pos[i+1][1], beltR,
-             local >= 0, MUL_COL.chains[i % 4]);
+             local >= 0, col, null, outlineW);
   }
 
   // Pass 2 — circles
@@ -429,11 +435,16 @@ function drawMultiplication(parsed, cx, cy) {
 
   // 1. All vertical bands (integer + decimal sections) — each digit-group is
   //    colored by its own value (1–10 digit palette), not one uniform color
+  // Outline stroke weight the op-chain pills are matched to — same formula
+  // _drawHBand/_drawVBand use for their own outline, so a negative chain's
+  // pill reads at the same "trazo" thickness as the other operand's bands.
+  const outlineW = Math.max(0.3, bw * OUTLINE_STROKE_RATIO);
+
   for (const grp of colGroups) {
     const vCol = _digitBandColor(grp.digit, grp.tier) || MUL_COL.vCol;
     for (const bx of grp.xs) {
       if (sideB.type === 'chain') {
-        _drawOpVBand(bx, sideB.tokens, cT, cB_op, CR, pad);
+        _drawOpVBand(bx, sideB.tokens, cT, cB_op, CR, pad, vCol, outlineW);
       } else {
         _drawVBand(bx, vBandT, vBandB, bw, vCol, positive);
       }
@@ -445,7 +456,7 @@ function drawMultiplication(parsed, cx, cy) {
     const hCol = _digitBandColor(grp.digit, grp.tier) || MUL_COL.hCol;
     for (const ry of grp.ys) {
       if (sideA.type === 'chain') {
-        _drawOpHBand(ry, sideA.tokens, cL, cR_op, CR, pad);
+        _drawOpHBand(ry, sideA.tokens, cL, cR_op, CR, pad, hCol, outlineW);
       } else {
         _drawHBand(hBandL, ry, hBandR, bw, hCol, positive);
       }

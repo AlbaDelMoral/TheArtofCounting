@@ -44,7 +44,7 @@ const CONFIG_MULTIPLICATION = {
   obw: 10, // close to bw's default so a sum operand's band isn't wildly thicker than a digit band
   circleScale: 0.85,
   bandMargin: 0,
-  beltMarginRatio: 0.05, // same fixed ratio as Addition/Subtraction
+  beltMarginRatio: 0.35, // bigger than Addition/Subtraction's 0.05 — multiplication's op-chain circles are smaller, so the pill needs more breathing room to not hug them
   beltStrokeRatio: 0.04,
   showSquareOutline: false,
   showChainOutline: false,

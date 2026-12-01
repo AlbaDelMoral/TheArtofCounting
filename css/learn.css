@@ -642,6 +642,10 @@ body {
   width: calc(6 * var(--grid-col-width) + 5 * var(--grid-gap));
 }
 
+.gif-item--square {
+  border-radius: 0;
+}
+
 .gif-item-circle-text {
   font-family: "Aeonik TRIAL";
   font-weight: 100;

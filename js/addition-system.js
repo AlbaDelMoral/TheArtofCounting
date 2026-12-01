@@ -14,7 +14,7 @@
 //
 // Positive result: filled, no stroke.  Negative result: stroke only, no fill.
 
-function drawBelt(x1, y1, R1, x2, y2, R2, resultPositive, cssColor, outline) {
+function drawBelt(x1, y1, R1, x2, y2, R2, resultPositive, cssColor, outline, strokeWidthOverride) {
   const dx = x2 - x1, dy = y2 - y1;
   const d  = Math.sqrt(dx * dx + dy * dy);
   if (d <= Math.abs(R1 - R2) + 0.5) return; // one circle contains the other
@@ -52,7 +52,10 @@ function drawBelt(x1, y1, R1, x2, y2, R2, resultPositive, cssColor, outline) {
     // Floored so a negative belt's outline stays readable once it gets
     // small, and capped (beltStrokeMax, when the mode defines one) so it
     // doesn't keep thickening past that once the pill gets big.
-    ctx.lineWidth   = Math.min(
+    // strokeWidthOverride lets a caller (multiplication's op-chain bands)
+    // match this outline to another shape's own stroke weight exactly,
+    // instead of deriving it from this belt's own radius.
+    ctx.lineWidth   = strokeWidthOverride ?? Math.min(
       CONFIG.beltStrokeMax ?? Infinity,
       Math.max(0.4, Math.max(R1, R2) * CONFIG.beltStrokeRatio),
     );
