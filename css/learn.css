@@ -402,22 +402,22 @@ body {
    own (color: inherit below), so this alone covers both */
 .lesson-toggle[aria-controls="numbers"]:hover,
 .lesson-toggle[aria-controls="numbers"].is-open {
-  color: #ff695c;
+  color: #ff4d3d;
 }
 
 .lesson-toggle[aria-controls="addition"]:hover,
 .lesson-toggle[aria-controls="addition"].is-open {
-  color: #4adbff;
+  color: #0aceff;
 }
 
 .lesson-toggle[aria-controls="multiplication"]:hover,
 .lesson-toggle[aria-controls="multiplication"].is-open {
-  color: #fcff30;
+  color: #a0a300;
 }
 
 .lesson-toggle[aria-controls="complex-operations"]:hover,
 .lesson-toggle[aria-controls="complex-operations"].is-open {
-  color: #5effe4;
+  color: #00d6b3;
 }
 
 /* 1/2/3/4 — sits in col 3, one column+gap to the left of the title, same
