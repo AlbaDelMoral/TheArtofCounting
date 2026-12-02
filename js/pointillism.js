@@ -380,9 +380,7 @@ function _drawNumberHued(numStr, cx, cy, outerR, hideBg) {
     const r2 = bdry[i];
     const tier = TIER_SB[i % 3];
     const col = color(DIGIT_HUE[digit], tier.s, tier.b);
-    for (let p = 0; p < digit; p++) {
-      annularWedge(cx, cy, r1, r2, -HALF_PI + p * portionAngle, -HALF_PI + (p + 1) * portionAngle, col, false, outerR);
-    }
+    annularWedge(cx, cy, r1, r2, -HALF_PI, -HALF_PI + digit * portionAngle, col, false, outerR);
   }
 
   if (!hideBg) {

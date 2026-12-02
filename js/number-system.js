@@ -275,14 +275,16 @@ function drawNumber(numStr, cx, cy, outerR) {
         col, true, outerR,
       );
     } else {
-      for (let p = 0; p < digit; p++) {
-        annularWedge(
-          cx, cy, r1, r2,
-          -HALF_PI + p * portionAngle,
-          -HALF_PI + (p + 1) * portionAngle,
-          col, false, outerR,
-        );
-      }
+      // One wedge spanning the whole digit, not one per portion — all
+      // portions share the same color, so splitting them left a hairline
+      // seam between adjacent wedges in Safari (each gets anti-aliased
+      // against the background separately before compositing).
+      annularWedge(
+        cx, cy, r1, r2,
+        -HALF_PI,
+        -HALF_PI + digit * portionAngle,
+        col, false, outerR,
+      );
     }
   }
 
