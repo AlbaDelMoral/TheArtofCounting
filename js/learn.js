@@ -152,18 +152,16 @@
     });
   });
 
-  // "close <section>" button at the end of each lesson — scrolls back up to
-  // the section's own heading before collapsing it, so closing never leaves
-  // you looking at whatever used to sit below the now-collapsed content
+  // "close <section>" button at the end of each lesson — just collapses in
+  // place, without scrolling the page, so the viewer isn't yanked away from
+  // wherever they're currently looking; the collapse's own CSS transition
+  // is what gives it a smooth, non-abrupt feel
   Array.from(document.querySelectorAll(".lesson-close")).forEach((button) => {
     const pair = pairs.find(
       (p) => p.dropdown.dataset.dropdown === button.dataset.dropdown
     );
     if (!pair) return;
-    button.addEventListener("click", () => {
-      pair.toggle.scrollIntoView({ behavior: "smooth", block: "start" });
-      setOpen(pair, false);
-    });
+    button.addEventListener("click", () => setOpen(pair, false));
   });
 })();
 
