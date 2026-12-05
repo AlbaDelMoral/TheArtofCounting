@@ -485,7 +485,7 @@ body {
 
 /* ── footer ─────────────────────────────────────────────────────────────── */
 .learn-footer {
-  margin-top: 60px;
+  margin-top: 240px;
   padding: 24px var(--grid-margin-x, 1.875rem);
   background: var(--grey-4);
 }

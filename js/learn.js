@@ -140,10 +140,62 @@
     })
     .filter(Boolean);
 
+  // closing a dropdown shrinks the document's height along with it. If the
+  // viewer had scrolled down past where the page now ends, there's no
+  // content left under them to hold their position against, and the
+  // browser clamps scrollY to the (shrinking) max every frame of the
+  // collapse — doing that AT THE SAME TIME as the collapse covers whatever
+  // distance there is to the section's own toggle in one 500ms beat, which
+  // reads as a big yank when closing from deep inside a long section.
+  // Instead: scroll up to the toggle FIRST, while the section is still its
+  // full height (so nothing is fighting the browser's clamp), and only
+  // start the collapse once that scroll has actually arrived.
   function setOpen(pair, isOpen) {
-    pair.dropdown.classList.toggle("is-open", isOpen);
-    pair.toggle.classList.toggle("is-open", isOpen);
-    pair.toggle.setAttribute("aria-expanded", isOpen);
+    function applyState() {
+      pair.dropdown.classList.toggle("is-open", isOpen);
+      pair.toggle.classList.toggle("is-open", isOpen);
+      pair.toggle.setAttribute("aria-expanded", isOpen);
+    }
+
+    if (!isOpen) {
+      const startY = window.scrollY;
+      const toggleRect = pair.toggle.getBoundingClientRect();
+      // land with the title centered in the viewport, not pinned to its
+      // top edge — reads as a calmer resting point than top-aligned
+      const toggleCenter = toggleRect.top + startY + toggleRect.height / 2;
+      const targetY = toggleCenter - window.innerHeight / 2;
+      if (startY > targetY) {
+        // a fixed duration made this feel fast/blurry rather than smooth
+        // when there was a lot of ground to cover (closing from deep in a
+        // long section) — scale it with distance instead, capped so a
+        // short hop up still feels snappy
+        const distance = startY - targetY;
+        const duration = Math.min(900, Math.max(300, distance * 0.18));
+        const start = performance.now();
+        const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+        const scrollUp = (now) => {
+          const t = Math.min((now - start) / duration, 1);
+          // behavior:"instant" — css/learn.css sets scroll-behavior:smooth
+          // globally, which would otherwise turn every one of these
+          // per-frame scrollTo calls into its own competing smooth-scroll,
+          // stalling this hand-rolled animation almost in place
+          window.scrollTo({
+            left: window.scrollX,
+            top: startY + (targetY - startY) * ease(t),
+            behavior: "instant",
+          });
+          if (t < 1) {
+            requestAnimationFrame(scrollUp);
+          } else {
+            applyState();
+          }
+        };
+        requestAnimationFrame(scrollUp);
+        return;
+      }
+    }
+
+    applyState();
   }
 
   pairs.forEach((pair) => {
