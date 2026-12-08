@@ -14,17 +14,27 @@
     <link rel="stylesheet" href="css/grid-overlay.css" />
     <script src="js/nav.js" defer></script>
     <script src="js/grid-overlay.js" defer></script>
+    <script src="js/home-hero-bg.js" defer></script>
   </head>
   <body>
     <main class="home-hero">
-      <video
-        class="home-hero-bg-img"
-        src="assets/videos/home-hero-bg.mp4"
-        autoplay
-        muted
-        loop
-        playsinline
-      ></video>
+      <div class="home-hero-bg">
+        <video
+          class="home-hero-bg-media is-active"
+          src="assets/videos/home-hero-bg.mp4"
+          autoplay
+          muted
+          loop
+          playsinline
+          preload="auto"
+        ></video>
+        <img class="home-hero-bg-media" src="assets/images/home/home2.jpg" alt="" />
+        <img class="home-hero-bg-media" src="assets/images/home/home3.jpg" alt="" />
+        <img class="home-hero-bg-media" src="assets/images/home/piezas1.jpg" alt="" />
+        <img class="home-hero-bg-media" src="assets/images/home/piezas2.jpg" alt="" />
+        <img class="home-hero-bg-media" src="assets/images/home/piezas3.jpg" alt="" />
+        <img class="home-hero-bg-media" src="assets/images/home/piezas4.jpg" alt="" />
+      </div>
       <img
         src="assets/images/home-logo.svg"
         alt="The Art of Counting"

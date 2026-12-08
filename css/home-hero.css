@@ -8,13 +8,24 @@
   background: #000;
 }
 
-.home-hero-bg-img {
+.home-hero-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.home-hero-bg-media {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  z-index: 0;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+
+.home-hero-bg-media.is-active {
+  opacity: 1;
 }
 
 .home-hero-logo {
