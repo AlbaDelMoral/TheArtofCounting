@@ -154,7 +154,7 @@ function _drawHBand(x1, y, x2, bw, col, filled) {
   push(); blendMode(BLEND); rectMode(CORNERS);
   if (filled) { fill(col); noStroke(); }
   else        { noFill(); stroke(col); strokeWeight(Math.max(0.3, bw * OUTLINE_STROKE_RATIO)); }
-  rect(x1, y - bw / 2, x2, y + bw / 2, 0);
+  rect(x1, y - bw / 2, x2, y + bw / 2, bw / 2);
   pop();
 }
 
@@ -164,7 +164,7 @@ function _drawVBand(x, y1, y2, bw, col, filled) {
   push(); blendMode(BLEND); rectMode(CORNERS);
   if (filled) { fill(col); noStroke(); }
   else        { noFill(); stroke(col); strokeWeight(Math.max(0.3, bw * OUTLINE_STROKE_RATIO)); }
-  rect(x - bw / 2, y1, x + bw / 2, y2, 0);
+  rect(x - bw / 2, y1, x + bw / 2, y2, bw / 2);
   pop();
 }
 
@@ -430,7 +430,8 @@ function drawMultiplication(parsed, cx, cy) {
   // Dashes are drawn LAST so they are always visible. Drawing them after the
   // crossing bands (V dash after H bands, H dash after V bands) also gives the
   // bands a chance to visually "break" the dashes, reinforcing the effect.
-  // lineCap='round' on the dash segments themselves.
+  // Using lineCap='butt' prevents SQUARE-cap segment overlap (which made dashes
+  // look solid when strokeCap(SQUARE) was set).
 
   // 1. All vertical bands (integer + decimal sections) — each digit-group is
   //    colored by its own value (1–10 digit palette), not one uniform color
@@ -470,10 +471,11 @@ function drawMultiplication(parsed, cx, cy) {
     const xDash = secVstarts[firstDecIdxB];
     push(); blendMode(BLEND);
     stroke(MUL_COL.vCol); strokeWeight(bw); noFill();
-    drawingContext.lineCap = 'round';
+    drawingContext.lineCap = 'butt';
     drawingContext.setLineDash([dashOn, dashOff]);
     line(xDash, vBandT, xDash, vBandB);
     drawingContext.setLineDash([]);
+    drawingContext.lineCap = 'round'; // restore p5 default
     pop();
   }
 
@@ -483,10 +485,11 @@ function drawMultiplication(parsed, cx, cy) {
     const yDash = secHstarts[firstDecIdxA];
     push(); blendMode(BLEND);
     stroke(MUL_COL.hCol); strokeWeight(bw); noFill();
-    drawingContext.lineCap = 'round';
+    drawingContext.lineCap = 'butt';
     drawingContext.setLineDash([dashOn, dashOff]);
     line(hBandL, yDash, hBandR, yDash);
     drawingContext.setLineDash([]);
+    drawingContext.lineCap = 'round';
     pop();
   }
 

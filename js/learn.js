@@ -204,10 +204,9 @@
     });
   });
 
-  // "close <section>" button at the end of each lesson — just collapses in
-  // place, without scrolling the page, so the viewer isn't yanked away from
-  // wherever they're currently looking; the collapse's own CSS transition
-  // is what gives it a smooth, non-abrupt feel
+  // "close <section>" button at the end of each lesson — shares setOpen()
+  // above with the title toggle, so it gets the same scroll-up-to-the-
+  // centered-title-then-collapse behavior.
   Array.from(document.querySelectorAll(".lesson-close")).forEach((button) => {
     const pair = pairs.find(
       (p) => p.dropdown.dataset.dropdown === button.dataset.dropdown
