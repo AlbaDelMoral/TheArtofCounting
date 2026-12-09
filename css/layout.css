@@ -176,33 +176,44 @@
     display: none;
   }
 
-  /* white bar behind the logo/pill + thin bottom line, phone only, on every
-     page except home (site-nav--opaque is toggled in js/nav.js). learn.css
-     and panel.css both force border-bottom: none !important on .site-nav
-     at every breakpoint (it reads as a stray line over those pages'
-     desktop layouts) — the extra class here raises specificity so this
-     still wins within the !important bucket. Taller than --nav-height to
-     give the logo/pill some breathing room below them before the line.
-     The line itself is a scaled-down pseudo-element rather than a border:
-     border-bottom can't render thinner than 1 device px, which reads as
-     too heavy here, but a 1px layer scaleY'd down renders a true half-
-     device-pixel hairline. */
+  /* white card behind the logo/pill, phone only, on every page except home
+     (site-nav--opaque is toggled in js/nav.js). learn.css and panel.css
+     both force border-bottom: none !important on .site-nav at every
+     breakpoint (it reads as a stray line over those pages' desktop
+     layouts) — the extra class here raises specificity so this still wins
+     within the !important bucket.
+     Inset by half the page's own margin on every side (top included)
+     instead of running edge-to-edge. The logo/pill content band is always
+     [grid-margin-top, grid-margin-top + 20px] (see the "bottom-aligned
+     with the logo's own bottom edge" comment on .nav-links above), so
+     starting the card at grid-margin-top / 2 and sizing it to
+     grid-margin-top + 20px makes its top and bottom padding equal
+     (grid-margin-top / 2 each) without having to touch the logo/pill's
+     own position. */
   .site-nav.site-nav--opaque {
-    background: #fff;
+    top: calc(var(--grid-margin-top, 1.25rem) / 2);
+    left: calc(var(--grid-margin-x, 1.875rem) / 2);
+    right: calc(var(--grid-margin-x, 1.875rem) / 2);
+    width: auto;
+    height: calc(var(--grid-margin-top, 1.25rem) + 20px);
     border-bottom: none !important;
-    height: calc(var(--nav-height) + 18px);
   }
 
-  .site-nav.site-nav--opaque::after {
+  /* the blur/tint lives on a pseudo-element rather than directly on
+     .site-nav — backdrop-filter (like transform/filter) makes its element
+     a new containing block for fixed-position descendants, and the logo/
+     pill are fixed children of .site-nav: putting it there shifted their
+     "top" offsets to be relative to this card instead of the viewport. A
+     pseudo has no descendants of its own, so it can't cause that. */
+  .site-nav.site-nav--opaque::before {
     content: "";
     position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 1px;
-    background: var(--grey-1);
-    transform: scaleY(0.5);
-    transform-origin: bottom;
+    inset: 0;
+    background: rgba(255, 255, 255, 0.55);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-radius: 6px;
+    z-index: -1;
   }
 
   /* ── mobile pill — same pill as the desktop Learn/Play one, positioned
