@@ -273,13 +273,14 @@
 
   /* ── the 4-tone grey system ──────────────────────────────────────────────
      Every grey in the panel, calculator and nav should come from one of
-     these four — named by level of importance (1º = darkest/most important,
-     4º = lightest/least), not by what it's used for, so new uses just pick
+     these five — named by level of importance (1º = darkest/most important,
+     5º = lightest/least), not by what it's used for, so new uses just pick
      a level instead of inventing another one-off hex value. */
   --grey-1: #2e2d2c; /* 1º — active panel titles, navbar links */
   --grey-2: #666665; /* 2º — slider variable names, calc buttons */
   --grey-3: #c6c6c6; /* 3º — slider track + value readout */
   --grey-4: #e9e9e9; /* 4º — disabled panel titles, default placeholder text */
+  --grey-5: #fafafa; /* 5º — lightest, barely-there backgrounds/dividers */
 
   /* typography — families */
   --font-display:

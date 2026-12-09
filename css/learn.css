@@ -780,10 +780,13 @@ body {
     display: none;
   }
 
-  /* no longer needs to span the whole content height to give its sticky
-     child room to stick (see the desktop comment above) — the index is
-     position:fixed below instead, so this wrapper just gets out of the way */
+  /* the Point/Line/Plane title/subtitle anchor index (collapsed dot handle
+     + the panel it expands into) reads as confusing on a phone screen, so
+     it's dropped entirely there — desktop keeps it. display:none here
+     hides both children (.point-line-plane-handle and .point-line-plane)
+     regardless of their own position:fixed below. */
   .point-line-plane-wrap {
+    display: none;
     position: static;
     margin-top: 0;
     height: 0;

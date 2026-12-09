@@ -62,7 +62,7 @@
   justify-content: space-between;
   gap: 20px;
   padding: 0 9px;
-  background: #f2f2f2;
+  background: var(--grey-5);
   border-radius: 999px;
   color: var(--grey-1);
 }
@@ -209,7 +209,7 @@
     content: "";
     position: absolute;
     inset: 0;
-    background: rgba(255, 255, 255, 0.55);
+    background: rgba(233, 233, 233, 0.7); /* --grey-4 at 70% opacity */
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     border-radius: 6px;
@@ -242,7 +242,7 @@
     /* symmetric while collapsed, so the dot+"Menu" toggle sits dead
        centered in the pill shape */
     padding: 0 7px;
-    background: #f2f2f2;
+    background: var(--grey-5);
     border-radius: 999px;
     overflow: hidden;
     transition: gap 0.35s cubic-bezier(0.22, 1, 0.36, 1), padding 0.35s cubic-bezier(0.22, 1, 0.36, 1);
