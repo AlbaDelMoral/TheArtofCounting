@@ -586,6 +586,24 @@ canvas {
   opacity: var(--panel-value-opacity);
 }
 
+/* shown only under the bokeh slider, and only on phone — the effect itself
+   is desktop-only there (see _isBokehSupported() in play.js) */
+.slider-note {
+  margin: calc(-1 * var(--panel-row-pad-top) + 0.4em) 0 var(--panel-row-pad-bottom);
+  color: var(--grey-3);
+  font-family: "KMRWaldenburg", sans-serif;
+  font-size: calc(var(--panel-font-size) * 0.85);
+  font-style: italic;
+  opacity: var(--panel-value-opacity);
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .slider-note {
+    display: block;
+  }
+}
+
 /* ═══════════════════════════════════════════════════════════════════════════
    COLOR PICKER ROW  (background colour selector)
    ═══════════════════════════════════════════════════════════════════════════ */

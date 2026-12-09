@@ -81,6 +81,14 @@ function setActiveMode(mode) {
 let canvasBgHex = "#ffffff";
 let _exportTransparent = false;
 
+// Bokeh is desktop-only — same breakpoint used elsewhere in this file for
+// mobile layout. Phone blur quality/perf wasn't worth chasing further, so
+// the effect just doesn't render there; the panel shows a note explaining
+// that instead (see the "bokeh" slider row + .slider-note in createPanel()).
+function _bokehAvailable() {
+  return window.innerWidth > 768;
+}
+
 // Safari/WebKit has long-standing bugs around CanvasRenderingContext2D's
 // `filter` property (silently ignored, or only partially applied, depending
 // on version/platform) — but where it DOES work it's a true, GPU-smooth
@@ -1514,6 +1522,9 @@ function createPanel() {
     CONFIG_OPERATIONS.bokeh = int(v);
     CONFIG_MULTIPLICATION.bokeh = int(v);
   });
+  createP("desktop only — bokeh doesn't render on phone")
+    .class("slider-note")
+    .parent(artContent);
   const sliderGrain = addRow(
     artContent,
     "grain",
@@ -1780,7 +1791,7 @@ function draw() {
     drawingContext.globalAlpha = 1;
   }
 
-  if (CONFIG.bokeh > 0) {
+  if (CONFIG.bokeh > 0 && _bokehAvailable()) {
     const snap = get();
     if (_exportTransparent) {
       drawingContext.clearRect(0, 0, width, height);
