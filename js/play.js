@@ -81,6 +81,106 @@ function setActiveMode(mode) {
 let canvasBgHex = "#ffffff";
 let _exportTransparent = false;
 
+// Safari/WebKit has long-standing bugs around CanvasRenderingContext2D's
+// `filter` property (silently ignored, or only partially applied, depending
+// on version/platform) — but where it DOES work it's a true, GPU-smooth
+// gaussian blur that the manual downsample/upsample fallback below can't
+// match (that fallback looks visibly soft-pixelated by comparison). So:
+// feature-detect once, and only fall back when the native filter is
+// actually broken in this browser, instead of always paying its cost.
+let _filterBlurSupported = null;
+function _canvasFilterBlurWorks() {
+  if (_filterBlurSupported !== null) return _filterBlurSupported;
+  try {
+    const SIZE = 40;
+    const src = document.createElement("canvas");
+    src.width = SIZE;
+    src.height = SIZE;
+    const sctx = src.getContext("2d");
+    sctx.fillStyle = "#000";
+    sctx.fillRect(5, 5, 30, 30); // solid square, 5px margin on every side
+
+    const dst = document.createElement("canvas");
+    dst.width = SIZE;
+    dst.height = SIZE;
+    const dctx = dst.getContext("2d");
+    dctx.filter = "blur(6px)";
+    dctx.drawImage(src, 0, 0);
+
+    // Sample just outside the square's left edge (edge is at x=5) — a
+    // working blur bleeds strong alpha well past this point since it's a
+    // hard step edge, not a sparse point; a no-op filter (the bug) leaves
+    // it fully transparent.
+    const data = dctx.getImageData(2, 20, 1, 1).data;
+    _filterBlurSupported = data[3] > 20;
+  } catch (e) {
+    _filterBlurSupported = false;
+  }
+  return _filterBlurSupported;
+}
+
+// Fallback blur for browsers where the feature test above fails — uses only
+// scaled drawImage calls (bilinear downsample/upsample), which every engine
+// implements identically, at the cost of a softer/less precise falloff than
+// a true gaussian.
+function _blurCanvas(srcCanvas, radiusPx) {
+  const w = srcCanvas.width;
+  const h = srcCanvas.height;
+  if (radiusPx <= 0) return srcCanvas;
+
+  // Continuous blur strength — NOT quantized to power-of-2 mip levels (an
+  // earlier version picked a whole number of 2x-halving steps via log2/round,
+  // which meant most of the slider's range mapped to the same handful of
+  // blur levels and then jumped abruptly at the boundaries between them).
+  const targetScale = 1 / (1 + radiusPx * 0.6);
+  const targetW = Math.max(1, w * targetScale);
+  const targetH = Math.max(1, h * targetScale);
+
+  // Still only ever halve by 2x per stage on the way down — downsampling by
+  // a large ratio in one jump skips most of the source pixels (aliasing/
+  // ghosting) instead of properly averaging them, which is what made the
+  // blurred bands look broken/patchy rather than smooth.
+  let src = srcCanvas;
+  let cw = w;
+  let ch = h;
+  while (cw / 2 >= targetW && cw > 4 && ch > 4) {
+    const nw = Math.max(1, Math.round(cw / 2));
+    const nh = Math.max(1, Math.round(ch / 2));
+    const c = document.createElement("canvas");
+    c.width = nw;
+    c.height = nh;
+    const cctx = c.getContext("2d");
+    cctx.imageSmoothingEnabled = true;
+    cctx.imageSmoothingQuality = "high";
+    cctx.drawImage(src, 0, 0, nw, nh);
+    src = c;
+    cw = nw;
+    ch = nh;
+  }
+
+  // Final continuous-ratio resize down to the exact target scale, then back
+  // up to full size — this last step is what makes the blur amount track
+  // the slider smoothly instead of in discrete jumps.
+  const fw = Math.max(1, Math.round(targetW));
+  const fh = Math.max(1, Math.round(targetH));
+  const small = document.createElement("canvas");
+  small.width = fw;
+  small.height = fh;
+  const sctx = small.getContext("2d");
+  sctx.imageSmoothingEnabled = true;
+  sctx.imageSmoothingQuality = "high";
+  sctx.drawImage(src, 0, 0, fw, fh);
+
+  const out = document.createElement("canvas");
+  out.width = w;
+  out.height = h;
+  const octx = out.getContext("2d");
+  octx.imageSmoothingEnabled = true;
+  octx.imageSmoothingQuality = "high";
+  octx.drawImage(small, 0, 0, w, h);
+  return out;
+}
+
 // draws a "reality" number label (centered on x,y in the current transform)
 // as light grey Waldenburg Thin text, shrunk to fit within maxWidth so it
 // always stays inside its own circle/square — no blur, no backdrop.
@@ -1694,10 +1794,15 @@ function draw() {
       drawingContext.fillStyle = canvasBgHex;
       drawingContext.fillRect(0, 0, width, height);
     }
-    drawingContext.filter = `blur(${CONFIG.bokeh}px)`;
     blendMode(BLEND);
-    image(snap, 0, 0);
-    drawingContext.filter = "none";
+    if (_canvasFilterBlurWorks()) {
+      drawingContext.filter = `blur(${CONFIG.bokeh}px)`;
+      image(snap, 0, 0);
+      drawingContext.filter = "none";
+    } else {
+      const blurred = _blurCanvas(snap.canvas, CONFIG.bokeh * pixelDensity());
+      drawingContext.drawImage(blurred, 0, 0, blurred.width, blurred.height, 0, 0, width, height);
+    }
   }
 
   drawGrain();
