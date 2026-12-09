@@ -93,7 +93,9 @@ const DEBUG_GRID = false;
     const isHome = page === "index.html" || page === "";
 
     const nav = document.createElement("nav");
-    nav.className = "site-nav";
+    // mobile-only white bar behind the logo/pill, with a thin bottom line —
+    // every page except home (see .site-nav--opaque in css/layout.css)
+    nav.className = "site-nav" + (isHome ? "" : " site-nav--opaque");
     nav.innerHTML = `
       <a href="index.html" class="nav-logo-link${isHome ? " nav-logo-link--hidden" : ""}" aria-label="Home">
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 595.28 294.16" class="nav-logo-img" aria-hidden="true">
@@ -232,12 +234,11 @@ const DEBUG_GRID = false;
         // from whichever page the nav first loaded on, regardless of
         // where an SPA swap actually lands
         const logoLink = nav.querySelector(".nav-logo-link");
+        const destIsHome = destPage === "index.html" || destPage === "";
         if (logoLink) {
-          logoLink.classList.toggle(
-            "nav-logo-link--hidden",
-            destPage === "index.html" || destPage === ""
-          );
+          logoLink.classList.toggle("nav-logo-link--hidden", destIsHome);
         }
+        nav.classList.toggle("site-nav--opaque", !destIsHome);
 
         runArrival(incomingLink);
       }
@@ -272,12 +273,11 @@ const DEBUG_GRID = false;
           l.classList.toggle("active", pageNameFromUrl(l.getAttribute("href")) === destPage);
         });
         const logoLink = nav.querySelector(".nav-logo-link");
+        const destIsHome = destPage === "index.html" || destPage === "";
         if (logoLink) {
-          logoLink.classList.toggle(
-            "nav-logo-link--hidden",
-            destPage === "index.html" || destPage === ""
-          );
+          logoLink.classList.toggle("nav-logo-link--hidden", destIsHome);
         }
+        nav.classList.toggle("site-nav--opaque", !destIsHome);
       }
 
       // resolve from the (already-updated) URL rather than e.state, so this

@@ -176,6 +176,35 @@
     display: none;
   }
 
+  /* white bar behind the logo/pill + thin bottom line, phone only, on every
+     page except home (site-nav--opaque is toggled in js/nav.js). learn.css
+     and panel.css both force border-bottom: none !important on .site-nav
+     at every breakpoint (it reads as a stray line over those pages'
+     desktop layouts) — the extra class here raises specificity so this
+     still wins within the !important bucket. Taller than --nav-height to
+     give the logo/pill some breathing room below them before the line.
+     The line itself is a scaled-down pseudo-element rather than a border:
+     border-bottom can't render thinner than 1 device px, which reads as
+     too heavy here, but a 1px layer scaleY'd down renders a true half-
+     device-pixel hairline. */
+  .site-nav.site-nav--opaque {
+    background: #fff;
+    border-bottom: none !important;
+    height: calc(var(--nav-height) + 18px);
+  }
+
+  .site-nav.site-nav--opaque::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1px;
+    background: var(--grey-1);
+    transform: scaleY(0.5);
+    transform-origin: bottom;
+  }
+
   /* ── mobile pill — same pill as the desktop Learn/Play one, positioned
      exactly the same way: fixed to the same top offset and to the
      right-hand grid margin, mirroring how the logo is fixed to the left
