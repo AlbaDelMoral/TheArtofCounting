@@ -233,7 +233,7 @@ function createPanel() {
   const clearEqualsRow = createDiv("").class("calc-row");
   clearEqualsRow.parent(customSection);
 
-  const clearBtn = createElement("button", "clear").class("calc-btn calc-clear-btn");
+  const clearBtn = createElement("button", "AC").class("calc-btn calc-clear-btn");
   clearBtn.parent(clearEqualsRow);
   clearBtn.mousePressed(() => clearInput());
 

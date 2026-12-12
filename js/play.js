@@ -155,29 +155,36 @@ function _blurCanvas(srcCanvas, radiusPx) {
   const targetW = Math.max(1, w * targetScale);
   const targetH = Math.max(1, h * targetScale);
 
-  // Downsample in safe <=2x steps on the way down (true area averaging, no
-  // aliasing/ghosting), then one continuous-ratio step (itself <2x, since the
-  // loop stops just above target) lands exactly on the target scale.
+  // Downsample on the way down (true area averaging, no aliasing/ghosting),
+  // then one continuous-ratio step lands exactly on the target scale.
+  // Step ratio is 1.15x, not the 2x this used before — Safari's drawImage
+  // resampling is visibly cruder than Chrome's per step (not just lower
+  // "quality" in the imageSmoothingQuality sense, which Safari doesn't even
+  // implement), so a 2x jump that looked smooth in Chrome came out blocky
+  // in Safari. More, gentler steps costs a few extra (cheap, GPU) draws but
+  // reads as smooth in both.
+  const RESIZE_STEP_RATIO = 1.15;
   let src = srcCanvas;
   let cw = w;
   let ch = h;
-  while (cw / 2 >= targetW && cw > 4 && ch > 4) {
-    cw = Math.max(1, Math.round(cw / 2));
-    ch = Math.max(1, Math.round(ch / 2));
+  while (cw / RESIZE_STEP_RATIO >= targetW && cw > 4 && ch > 4) {
+    cw = Math.max(1, Math.round(cw / RESIZE_STEP_RATIO));
+    ch = Math.max(1, Math.round(ch / RESIZE_STEP_RATIO));
     src = _smoothResize(src, cw, ch);
   }
   cw = Math.max(1, Math.round(targetW));
   ch = Math.max(1, Math.round(targetH));
   src = _smoothResize(src, cw, ch);
 
-  // Upsample back the same way, in safe <=2x steps. Jumping straight from a
-  // tiny thumbnail back to full size in ONE draw is what made this look
-  // blocky/mosaiced instead of smoothly blurred — especially bad at high
-  // blur amounts on high-density phone screens, where the thumbnail ends up
-  // tiny relative to the full canvas.
-  while (cw * 2 < w && ch * 2 < h) {
-    cw *= 2;
-    ch *= 2;
+  // Upsample back the same way, in the same <=1.3x steps. Jumping straight
+  // from a tiny thumbnail back to full size in ONE draw is what made this
+  // look blocky/mosaiced instead of smoothly blurred — especially bad at
+  // high blur amounts on high-density phone screens, where the thumbnail
+  // ends up tiny relative to the full canvas (and, as above, worse still on
+  // Safari's cruder resampling).
+  while (cw * RESIZE_STEP_RATIO < w && ch * RESIZE_STEP_RATIO < h) {
+    cw = Math.round(cw * RESIZE_STEP_RATIO);
+    ch = Math.round(ch * RESIZE_STEP_RATIO);
     src = _smoothResize(src, cw, ch);
   }
   return _smoothResize(src, w, h);
@@ -1030,6 +1037,7 @@ function _detectMode(str) {
 // ─── panel ───────────────────────────────────────────────────────────────────
 let display; // shared calculator display element
 const valSpans = {};
+const sliderRows = {}; // key -> { row, slider } — for toggling slider-row--disabled
 let _dropdowns = {}; // mode -> { wrapper, content }
 
 // +/− glyph reflects actual expanded state: open AND not manually collapsed
@@ -1193,6 +1201,7 @@ function createPanel() {
       setActiveMode("numbers");
     }
     _clearCalcError();
+    updateValues();
     redraw();
   }
 
@@ -1214,6 +1223,7 @@ function createPanel() {
       parsedSteps = null;
       currentExpr = "";
     }
+    updateValues();
     redraw();
   }
 
@@ -1236,6 +1246,7 @@ function createPanel() {
       display.value(expr);
       applyMultiplication(expr);
     }
+    updateValues();
     redraw();
   }
 
@@ -1263,12 +1274,11 @@ function createPanel() {
   const opButtons = [
     { label: "(", insert: "(" },
     { label: ")", insert: ")" },
-    { label: "⌫", action: backspaceInput },
+    { label: "+", insert: " + " },
+    { label: "−", insert: " - " },
     { label: "×", insert: " × " },
     { label: "/", insert: " / " },
     { label: ",", insert: ", " },
-    { label: "+", insert: " + " },
-    { label: "−", insert: " - " },
     { label: ".", insert: "." },
   ];
   opButtons.forEach(({ label, insert, action }) => {
@@ -1277,36 +1287,45 @@ function createPanel() {
     btn.mousePressed(() => (action ? action() : display.value(display.value() + insert)));
   });
 
-  const clearEqualsRow = createDiv("").class("calc-row");
-  clearEqualsRow.parent(customSection);
+  // AC/= and random/erase as a 2x2 grid, instead of AC+= in their own flex
+  // row and random/erase as separate full-width/in-grid elements.
+  const actionGrid = createDiv("").class("calc-action-grid");
+  actionGrid.parent(customSection);
 
-  const clearBtn = createElement("button", "clear").class("calc-btn calc-clear-btn");
-  clearBtn.parent(clearEqualsRow);
+  // grouped by function, not just left-to-right: AC+erase both remove
+  // input (all vs. last char), =+random both produce a result (typed vs.
+  // generated) — each pair shares a row instead of column.
+  const clearBtn = createElement("button", "AC").class("calc-btn calc-clear-btn");
+  clearBtn.parent(actionGrid);
   clearBtn.mousePressed(() => clearInput());
 
+  const eraseBtn = createElement("button", "⌫").class("calc-btn");
+  eraseBtn.parent(actionGrid);
+  eraseBtn.mousePressed(() => backspaceInput());
+
   const equalsBtn = createElement("button", "=").class("calc-btn calc-equals-btn");
-  equalsBtn.parent(clearEqualsRow);
+  equalsBtn.parent(actionGrid);
   equalsBtn.mousePressed(() => applyInput());
 
   const randomBtn = createElement("button", "random").class("calc-btn calc-random-btn");
-  randomBtn.parent(customSection);
+  randomBtn.parent(actionGrid);
   randomBtn.mousePressed(() => randomAction());
 
   // ── shared row/section builders ──────────────────────────────────────────────
   function addRow(container, key, label, mn, mx, val, step, onInput) {
     const row = createDiv("").class("slider-row");
     row.parent(container);
-    const header = createDiv("").class("slider-header");
-    header.parent(row);
-    createSpan(label).class("slider-label").parent(header);
-    const vs = createSpan("").class("slider-value");
-    vs.parent(header);
-    valSpans[key] = vs;
+    createSpan(label).class("slider-label").parent(row);
+    const trackRow = createDiv("").class("slider-track-row");
+    trackRow.parent(row);
     const sl = createSlider(mn, mx, val, step);
-    sl.parent(row);
+    sl.parent(trackRow);
+    const vs = createSpan("").class("slider-value");
+    vs.parent(trackRow);
+    valSpans[key] = vs;
     const numTicks = 10;
     const ruler = createDiv("").class("slider-ruler");
-    ruler.parent(row);
+    ruler.parent(trackRow);
     for (let i = 0; i < numTicks; i++) {
       const tick = createDiv("").class("slider-tick");
       tick.parent(ruler);
@@ -1317,6 +1336,7 @@ function createPanel() {
       updateValues();
       redraw();
     });
+    sliderRows[key] = { row, slider: sl };
     return sl;
   }
 
@@ -1324,12 +1344,22 @@ function createPanel() {
     const row = createDiv("").class("color-row");
     row.parent(container);
     createSpan(label).class("slider-label").parent(row);
+    // rounded pill below the title — hex value on the left, the actual
+    // (native) color swatch as a rounded square on the right, instead of
+    // the title and a thin swatch sharing one line.
+    const pill = createDiv("").class("color-picker-pill");
+    pill.parent(row);
+    const hexSpan = createSpan(defaultHex.toUpperCase()).class("color-picker-hex");
+    hexSpan.parent(pill);
     const swatch = createElement("input");
     swatch.attribute("type", "color");
     swatch.attribute("value", defaultHex);
     swatch.class("color-swatch");
-    swatch.parent(row);
-    swatch.input(() => onChange(swatch.value()));
+    swatch.parent(pill);
+    swatch.input(() => {
+      hexSpan.html(swatch.value().toUpperCase());
+      onChange(swatch.value());
+    });
   }
 
   // ── shared accordion shell — same markup/classes for every dropdown,
@@ -1431,7 +1461,12 @@ function createPanel() {
     1,
     (v) => {
       CONFIG_NUMBERS.sizeVariation = v / 100;
-      computeNumbersPositions();
+      // same reasoning as the "size" slider and generateCompositionData():
+      // allowOverflow=true honors the current size slider exactly. Without
+      // it, this auto-shrinks to fit the panel area whenever spread widens
+      // the size range, which visually shrank circles the size slider never
+      // touched — reads as "size" randomly changing itself.
+      computeNumbersPositions(true);
     },
   );
 
@@ -1603,6 +1638,15 @@ function updateValues() {
   if (valSpans.numSpread) valSpans.numSpread.html(nf(CONFIG_NUMBERS.sizeVariation, 1, 2));
 
   if (valSpans.length) valSpans.length.html(CONFIG_OPERATIONS.numChainNums);
+  // a typed expression (e.g. "2+6") dictates its own term count per chain —
+  // generateChainData() uses customOps' own terms over numChainNums whenever
+  // customOps is set (see its "parsed ? parsed[c] : ..." branch) — so this
+  // slider does nothing until the input's cleared or randomized back to null.
+  if (sliderRows.length) {
+    const lengthDisabled = customOps.length > 0;
+    sliderRows.length.row.elt.classList.toggle("slider-row--disabled", lengthDisabled);
+    sliderRows.length.slider.elt.disabled = lengthDisabled;
+  }
   if (valSpans.opSize) valSpans.opSize.html(nf(CONFIG_OPERATIONS.compScale, 1, 2));
   if (valSpans.opSpread) valSpans.opSpread.html(nf(CONFIG_OPERATIONS.sizeVariation, 1, 2));
   if (valSpans.spacing) valSpans.spacing.html(nf(CONFIG_OPERATIONS.chainSpacing, 1, 2));

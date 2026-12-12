@@ -14,8 +14,8 @@ canvas {
    ═══════════════════════════════════════════════════════════════════════════ */
 .side-panel {
   /* ── typography ──────────────────────────────────────────────────────────── */
-  --panel-font-size: 8px; /* label + value size (both always equal)  */
-  --panel-font-weight: 500; /* KMRWaldenburg Medium (lighter than Bold) */
+  --panel-font-size: 10px; /* label + value size (both always equal)  */
+  --panel-font-weight: 400; /* Rhetorik Serif Regular */
   --panel-label-opacity: 1; /* opacity of the parameter name           */
   /* was 0.38 — now the 3º colour itself carries the lighter weight, not opacity */
   --panel-value-opacity: 1;
@@ -33,9 +33,8 @@ canvas {
   --panel-ruler-width: 0.5px; /* width of each individual tick mark      */
 
   /* ── slider track ────────────────────────────────────────────────────────── */
-  /* thinner than the thumb now, so the circle overflows above/below it
-     instead of sitting flush inside it */
-  --panel-track-height: 2px;
+  /* same thickness as the thumb, so the circle sits flush inside it */
+  --panel-track-height: 6px;
   --panel-track-color: var(--grey-4);
 
   /* ── slider thumb ────────────────────────────────────────────────────────── */
@@ -93,7 +92,7 @@ canvas {
      still reaches the divider; left padding restores the grid margin so
      content still starts at column 1 even though the box itself starts
      at the page edge */
-  padding: calc(var(--nav-height) + 40px) var(--grid-gap) 24px
+  padding: calc(var(--nav-height) + 40px) var(--grid-margin-x, 1.875rem) 24px
     var(--grid-margin-x, 1.875rem);
   display: flex;
   flex-direction: column;
@@ -236,9 +235,9 @@ canvas {
   border: none;
   border-bottom: 0.5px solid var(--grey-2);
   background: transparent;
-  font-family: "KMRWaldenburg", sans-serif;
+  font-family: "Rhetorik Serif", serif;
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 400;
   padding: 4px 0;
   outline: none;
   color: var(--grey-2);
@@ -302,8 +301,8 @@ canvas {
   display: flex;
   align-items: center;
   /* no wrap: all 10 circles always share one row, shrinking to fit */
-  gap: 3px;
-  margin-top: 6px;
+  gap: 4px;
+  margin-top: 8px; /* same gap as between the button grids below */
   /* lets the digits inside scale with the row's own rendered width (cqw),
      not just the viewport, so they shrink/grow together with the circles */
   container-type: inline-size;
@@ -327,9 +326,12 @@ canvas {
   border: 1px solid var(--calc-digit-color);
   background: transparent;
   color: var(--calc-digit-color);
-  font-family: "KMRWaldenburg", sans-serif;
-  font-size: 3.5cqw; /* scales with the row's width, same as the circles themselves */
-  font-weight: 500;
+  font-family: "Aeonik TRIAL", sans-serif;
+  font-size: 3.8cqw; /* scales with the row's width, same as the circles themselves */
+  font-weight: 400;
+  line-height: 1; /* a line box taller than the glyph itself (the font's
+    default line-height) throws off vertical centering inside the circle —
+    flexbox centers the LINE BOX, not the glyph's own ink */
   padding: 0;
   cursor: pointer;
   overflow: hidden;
@@ -342,20 +344,21 @@ canvas {
 
 .calc-op-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  row-gap: 4px;
+  grid-template-columns: repeat(4, 1fr);
+  row-gap: 8px;
   column-gap: 4px;
-  margin-top: 16px;
+  margin-top: 8px; /* same gap as between this grid and the action grid below */
 }
 
 .calc-btn {
-  background: transparent;
-  border: 0.5px solid var(--grey-2);
-  border-radius: 2px;
+  background: var(--panel-track-color); /* same grey as the slider track */
+  border: none;
+  border-radius: 999px;
   padding: 6px 4px;
-  font-family: "KMRWaldenburg", sans-serif;
-  font-size: 9px;
-  font-weight: 500;
+  font-family: "Aeonik TRIAL", sans-serif;
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0.03em;
   color: var(--grey-2);
   text-align: center;
   cursor: pointer;
@@ -378,9 +381,28 @@ canvas {
   min-width: 0;
 }
 
+/* AC/= on top, random/erase below — same 2-column shape as the op grid.
+   margin-top matches the grids' own gap, so the op-grid/action-grid seam
+   reads as just another row gap, not a different-sized break. */
+.calc-action-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  row-gap: 8px;
+  column-gap: 4px;
+  margin-top: 8px;
+}
+
 .calc-random-btn {
   width: 100%;
   margin-top: 4px;
+  text-transform: uppercase;
+}
+
+/* reset the standalone-button sizing above — inside the grid, random (and
+   everything else here) is just a plain grid cell like its siblings */
+.calc-action-grid .calc-random-btn {
+  width: auto;
+  margin-top: 0;
 }
 
 .panel-export-btn {
@@ -569,21 +591,74 @@ canvas {
   margin-bottom: var(--panel-label-gap);
 }
 
+/* label on its own line, track + value below it (play.js's addRow) — scoped
+   to a direct child of .slider-row so it doesn't double up with
+   .slider-header's own margin-bottom above (that markup nests the label
+   one level deeper, inside .slider-header, so this selector never matches it) */
+.slider-row > .slider-label {
+  display: block;
+  margin-bottom: var(--panel-label-gap);
+}
+
 .slider-label {
   color: var(--grey-2); /* 2º — variable name */
-  font-family: "KMRWaldenburg", sans-serif;
+  font-family: "Rhetorik Serif", serif;
   font-size: var(--panel-font-size);
   font-weight: var(--panel-font-weight);
   letter-spacing: var(--panel-letter-spacing);
   opacity: var(--panel-label-opacity);
 }
 
+/* track + value side by side — the value stays pinned to the row's own
+   right edge (same x position the old side-by-side header had), with the
+   shortened track just sitting to its left instead of flush against it */
+.slider-track-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.side-panel .slider-track-row input[type="range"] {
+  width: 85%; /* the "shorter rect" */
+  flex: 0 0 auto;
+}
+
+.slider-track-row .slider-value {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
 .slider-value {
-  color: var(--grey-3); /* 3º — measure, same level as the track */
-  font-family: "KMRWaldenburg", sans-serif;
+  color: var(--grey-2);
+  font-family: "Rhetorik Serif", serif;
   font-size: var(--panel-font-size); /* same as label — always in sync */
   font-weight: var(--panel-font-weight);
   opacity: var(--panel-value-opacity);
+}
+
+/* greyed out + inert whenever the current expression fixes this value
+   directly (e.g. "2+6" has its own term count, so the "length" slider can't
+   do anything) — same dedicated-grey approach as the inactive dropdown
+   titles above, not opacity, so label, value and track/thumb all fade
+   together consistently. Overriding the track/thumb color vars here (rather
+   than a new selector per pseudo-element) works because custom properties
+   inherit down into ::-webkit-slider-* / ::-moz-range-* same as any other
+   descendant. */
+.slider-row--disabled {
+  pointer-events: none;
+  --panel-track-color: var(--panel-disabled-color);
+  --panel-thumb-color: var(--panel-disabled-color);
+}
+/* some browsers (Firefox) apply their own dimming to :disabled form
+   controls regardless of the color override above, double-fading the
+   track/thumb on top of it — cancel that out so the grey swap is the only
+   thing doing the fading. */
+.slider-row--disabled input[type="range"] {
+  opacity: 1;
+}
+.slider-row--disabled .slider-label,
+.slider-row--disabled .slider-value {
+  color: var(--panel-disabled-color);
 }
 
 /* shown only under the bokeh slider, and only on phone — the effect itself
@@ -608,16 +683,41 @@ canvas {
    COLOR PICKER ROW  (background colour selector)
    ═══════════════════════════════════════════════════════════════════════════ */
 .color-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
   padding: var(--panel-row-pad-top) 0 var(--panel-row-pad-bottom);
 }
 
+/* title on its own line, pill underneath — same shape as the slider rows.
+   The pill's solid fill starts right at its own box edge, while a slider's
+   visible track line sits inset within its (taller) hit-area box and gets
+   vertically centered against the value span, so matching --panel-label-gap
+   alone still reads as tighter here — add that extra inset back in. */
+.color-row > .slider-label {
+  display: block;
+  margin-bottom: calc(var(--panel-label-gap) + 4.5px);
+}
+
+.color-picker-pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 85%; /* same length as the sliders */
+  background: var(--panel-track-color); /* same grey as the calc buttons */
+  border-radius: 6px;
+  padding: 6px 6px 6px 12px;
+}
+
+.color-picker-hex {
+  color: var(--grey-2);
+  font-family: "Aeonik TRIAL", sans-serif;
+  font-size: 12px;
+  letter-spacing: 0.03em;
+}
+
 .color-swatch {
-  width: 32px;
-  height: 14px;
-  border: 0.5px solid var(--grey-2);
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 50%;
   padding: 0;
   cursor: pointer;
   background: none;
@@ -628,11 +728,11 @@ canvas {
 }
 .color-swatch::-webkit-color-swatch {
   border: none;
-  border-radius: 0;
+  border-radius: 50%;
 }
 .color-swatch::-moz-color-swatch {
   border: none;
-  border-radius: 0;
+  border-radius: 50%;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -641,6 +741,7 @@ canvas {
    each side, not flush with the track's 0%/100%)
    ═══════════════════════════════════════════════════════════════════════════ */
 .slider-ruler {
+  display: none;
   position: relative;
   width: 100%;
   height: var(--panel-ruler-height);
@@ -676,7 +777,7 @@ canvas {
 .side-panel input[type="range"]::-webkit-slider-runnable-track {
   height: var(--panel-track-height);
   background: var(--panel-track-color);
-  border-radius: 0;
+  border-radius: 999px;
 }
 
 /* webkit thumb */
@@ -699,7 +800,7 @@ canvas {
 .side-panel input[type="range"]::-moz-range-track {
   height: var(--panel-track-height);
   background: var(--panel-track-color);
-  border-radius: 0;
+  border-radius: 999px;
   border: none;
 }
 
@@ -921,11 +1022,19 @@ canvas {
   }
 
   .calc-op-grid {
-    gap: 4px;
+    row-gap: 4px;
+    column-gap: 2px;
+    margin-top: 4px;
   }
 
   .calc-row {
     gap: 4px;
+  }
+
+  .calc-action-grid {
+    row-gap: 4px;
+    column-gap: 2px;
+    margin-top: 4px;
   }
 
   /* Compact hint text */
