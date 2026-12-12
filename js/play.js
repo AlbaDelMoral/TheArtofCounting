@@ -1604,16 +1604,21 @@ function createPanel() {
 
   // Outside the Artistic Variables dropdown (not artContent) — always
   // visible underneath it instead of disappearing when it's collapsed.
+  // Wrapped in their own row so mobile can lay them out side by side
+  // without touching their stacked desktop layout.
+  const exportRow = createDiv("").class("panel-export-row");
+  exportRow.parent(panel);
+
   const exportBtn = createElement("button", "export").class(
     "calc-btn calc-random-btn panel-export-btn",
   );
-  exportBtn.parent(panel);
+  exportBtn.parent(exportRow);
   exportBtn.mousePressed(() => saveHQ(false));
 
   const exportSvgBtn = createElement("button", "export svg").class(
     "calc-btn calc-random-btn panel-export-btn panel-export-svg-btn",
   );
-  exportSvgBtn.parent(panel);
+  exportSvgBtn.parent(exportRow);
   exportSvgBtn.mousePressed(() => exportSVG());
 
   updateValues();

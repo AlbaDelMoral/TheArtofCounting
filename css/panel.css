@@ -425,6 +425,12 @@ canvas {
   margin-top: 6px;
 }
 
+/* plain wrapper on desktop — the two buttons inside still stack via
+   their own widths/margins above, untouched here */
+.panel-export-row {
+  display: contents;
+}
+
 .calc-random-btn {
   background: transparent;
   border: 0.5px solid var(--grey-2);
@@ -940,9 +946,13 @@ canvas {
        itself up); pinning it to one size means expanding a dropdown only
        ever changes what's visible THROUGH the fixed window via its own
        scroll, never the window's own position. */
-    height: 90vh;
-    max-height: 90vh; /* overrides the collapsed base rule's 64px cap */
-    padding: 22px var(--panel-padding-h) 16px;
+    height: 80vh; /* leaves the navbar reachable to close the sheet instead
+      of reaching the very top of the screen */
+    max-height: 80vh; /* overrides the collapsed base rule's 64px cap */
+    /* same top padding as the collapsed state (14px) so the toggle button
+       sits at the exact same spot in both — only bottom padding differs,
+       which doesn't move it */
+    padding: 14px var(--panel-padding-h) 16px;
     overflow-y: auto; /* long content scrolls once actually open */
   }
 
@@ -1116,6 +1126,21 @@ canvas {
     row-gap: 8px;
     column-gap: 4px;
     margin-top: 8px;
+  }
+
+  /* Export / Export SVG side by side instead of stacked — plenty of width
+     once the sheet spans the full phone screen. */
+  .panel-export-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 60px; /* same breathing room as the stacked desktop gap */
+  }
+
+  .panel-export-row .panel-export-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    width: auto;
+    margin-top: 0;
   }
 
   /* Compact hint text */
