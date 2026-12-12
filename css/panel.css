@@ -67,7 +67,9 @@ canvas {
   --panel-min-width: 160px;
   --panel-max-width: none; /* no cap — keeps tracking the grid at any viewport width */
   --panel-bg: rgba(255, 255, 255, 1);
-  --panel-padding-h: 18px; /* left / right inner padding              */
+  --panel-padding-h: var(--grid-margin-x, 1.875rem); /* left / right inner
+    padding — same as the page's own margin, so the sheet's content lines
+    up with everything else instead of using its own arbitrary inset */
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -130,7 +132,7 @@ canvas {
    The panel's OWN opacity (dimming the text/controls, separate from the
    frosted background) still transitions normally — opacity was never the
    problem. ───────────────────────────────────────────────────────────── */
-@media (hover: hover) {
+@media (hover: hover) and (min-width: 769px) {
   .side-panel::before {
     content: "";
     /* fixed, not absolute, and with the panel's own exact box geometry
@@ -873,10 +875,21 @@ canvas {
   text-transform: uppercase;
 }
 
-/* Mobile-only floating action button that reveals/hides the whole panel —
-   hidden entirely outside the mobile media query below, which is the only
-   place that turns it on. */
-.mobile-fab {
+/* Mobile-only pill button that reveals/hides the whole panel — hidden
+   entirely outside the mobile media query below, which is the only place
+   that turns it on. */
+.mobile-panel-toggle {
+  display: none;
+}
+
+/* Dimmed backdrop behind the mobile bottom sheet — same story, hidden
+   entirely outside the mobile media query below. */
+.mobile-panel-scrim {
+  display: none;
+}
+
+/* Pull-down-to-close handle on the mobile bottom sheet — same story. */
+.panel-drag-handle {
   display: none;
 }
 
@@ -894,8 +907,9 @@ canvas {
     min-width: 0;
     max-width: 100%;
 
-    /* Tucked away entirely by default — the FAB (.mobile-fab) is what
-       reveals it. The canvas gets the whole screen until asked for. */
+    /* Tucked away entirely by default — the toggle pill (.mobile-panel-
+       toggle) is what reveals it. The canvas gets the whole screen until
+       asked for. */
     height: 0;
     min-height: 0;
     max-height: 0;
@@ -905,27 +919,70 @@ canvas {
     overflow-y: auto;
     overflow-x: hidden;
     touch-action: pan-y; /* allow panel scroll, block pinch-zoom inside panel */
-    transition: height 0.3s ease, max-height 0.3s ease, padding 0.3s ease;
+    transition: height 0.3s ease, max-height 0.3s ease, padding 0.3s ease,
+      transform 0.25s ease; /* transform: the drag handle's snap-back */
   }
 
   /* Revealed by the FAB: the same full-width title rows desktop uses
      (.panel-dropdown-toggle's own base styling, untouched here), just
-     normally hidden — nothing expanded yet. */
+     normally hidden — nothing expanded yet. Rounded top corners + a visible
+     drag handle are what read this as a bottom sheet rather than a plain
+     panel that happens to dock at the bottom. */
   .side-panel.side-panel--menu-open {
     height: auto;
     min-height: 0;
-    max-height: 46vh;
+    max-height: 90vh;
     border-top: 0.5px solid var(--grey-4);
-    padding: 16px var(--panel-padding-h) 16px;
-    /* frosted glass instead of a flat white sheet — lets the canvas show
-       through, softened, behind the revealed menu */
-    background: rgba(255, 255, 255, 0.75);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
+    border-radius: 16px 16px 0 0;
+    padding: 22px var(--panel-padding-h) 16px;
+    /* plain near-opaque sheet, no backdrop-filter: combining blur with
+       border-radius on the same element is exactly the pairing that
+       pixelates in Safari (see the nav bar fix in layout.css) — avoided
+       here by not blurring at all rather than restructuring around it for
+       a frosted effect that barely read against the mostly-white canvas */
+    background: rgba(255, 255, 255, 0.97);
+    box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.12);
   }
 
   .side-panel.side-panel--menu-open.side-panel--expanded {
-    max-height: 90vh;
+    max-height: 90vh; /* always leaves a visible strip of canvas + scrim above */
+  }
+
+  /* pull-down-to-close affordance, sitting in the top padding above the
+     rest of the content (see _addMobileDragHandle in play.js) */
+  .panel-drag-handle {
+    display: none; /* only meaningful once the sheet is open */
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 36px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--grey-3);
+    cursor: grab;
+  }
+
+  .side-panel.side-panel--menu-open .panel-drag-handle {
+    display: block;
+  }
+
+  /* dimmed backdrop behind the sheet — tapping it closes the panel, same
+     as tapping the FAB or dragging the handle down */
+  .mobile-panel-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.32);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 49; /* just behind .side-panel's own z-index (50) */
+    transition: opacity 0.3s ease;
+  }
+
+  .mobile-panel-scrim--visible {
+    opacity: 1;
+    pointer-events: auto;
   }
 
   /* the intro text is the first thing to go when something's open — it's
@@ -968,36 +1025,96 @@ canvas {
     margin-bottom: 20px;
   }
 
-  /* ── mobile FAB — reveals/hides the whole panel ──────────────────────── */
-  .mobile-fab {
+  /* ── mobile panel toggle — reveals/hides the whole panel. Same pill shape,
+     colors and dot/× icon language as the nav's own mobile "Menu" toggle
+     (see .nav-hamburger in layout.css), so the two read as one convention
+     instead of two different button styles. Moves up to sit just above the
+     sheet when it opens (and back down when it closes) via the --open
+     modifier's own bottom offset, transitioned at the same pace as the
+     sheet's own height animation. ───────────────────────────────────── */
+  .mobile-panel-toggle {
     display: flex;
     align-items: center;
-    justify-content: center;
+    gap: 7px;
     position: fixed;
-    right: 20px;
+    right: var(--grid-margin-x, 1.875rem);
     bottom: 20px;
-    width: 52px;
-    height: 52px;
-    padding: 0;
+    height: 34px;
+    padding: 0 14px;
     border: none;
-    border-radius: 50%;
-    background: var(--grey-1);
-    color: #ffffff;
-    font-family: "Aeonik TRIAL", sans-serif;
-    font-weight: 350;
-    font-size: 26px;
-    line-height: 1;
+    background: var(--grey-6);
+    border-radius: 999px;
+    font-family: "Rhetorik Serif", serif;
+    font-weight: 400;
+    font-size: var(--text-sm);
+    letter-spacing: 0.04em;
+    color: var(--grey-1);
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
     cursor: pointer;
     z-index: 70;
+    transition: bottom 0.3s ease;
+  }
+
+  /* sits just above the sheet — peek and expanded share the same 90vh cap
+     (see .side-panel--menu-open above), so one offset covers both. Capped
+     with min() so it never climbs high enough to sit under the nav bar on
+     shorter phones. */
+  .mobile-panel-toggle--open {
+    bottom: min(calc(90vh + 12px), calc(100vh - 110px));
+  }
+
+  .mobile-panel-toggle-icon {
+    position: relative;
+    display: block;
+    width: 11px;
+    height: 11px;
+    flex-shrink: 0;
+  }
+
+  .mobile-panel-toggle-dot {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    border: 1px solid currentColor;
+    background: transparent;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+
+  .mobile-panel-toggle-x {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transform: rotate(-45deg) scale(0.5);
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+
+  .mobile-panel-toggle-x line {
+    stroke: currentColor;
+    stroke-width: 1;
+  }
+
+  .mobile-panel-toggle--open .mobile-panel-toggle-dot {
+    opacity: 0;
+    transform: rotate(45deg) scale(0.5);
+  }
+
+  .mobile-panel-toggle--open .mobile-panel-toggle-x {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+  }
+
+  .mobile-panel-toggle-label {
+    white-space: nowrap;
   }
 
   /* Bigger sliders + text — small enough to miss with a finger on desktop,
-     unusable on a phone. Thumb/track scale together via --panel-thumb-size;
-     everything else just needs to be legible and have room to tap. */
+     unusable on a phone. Track height matches the thumb size (same as
+     desktop) so the circle still sits exactly inside the rect instead of
+     overflowing it, just both scaled up together for touch. */
   .side-panel {
-    --panel-thumb-size: 18px;
-    --panel-track-height: 8px;
+    --panel-thumb-size: 15px;
+    --panel-track-height: 15px;
     --panel-font-size: 13px;
     --panel-ruler-height: 8px;
     --panel-row-pad-top: 16px;

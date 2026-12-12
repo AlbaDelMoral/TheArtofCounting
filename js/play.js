@@ -1084,39 +1084,144 @@ function _initStandaloneDropdown(wrapperElt, { startCollapsed = false } = {}) {
   _updateDropdownArrow(wrapperElt);
 }
 
-// Mobile-only floating action button — the panel is entirely tucked away
-// (0 height, see panel.css) until this is tapped, so the canvas gets the
-// whole screen by default. Tapping it reveals the row of section chips
-// (.side-panel--menu-open); tapping it again collapses everything back
-// down, chips and any open section alike, handing the screen straight
-// back to the canvas. Desktop never sees this — CSS hides it outside the
-// mobile media query, so it has no effect there.
+// Mobile-only pill toggle — the panel is entirely tucked away (0 height,
+// see panel.css) until this is tapped, so the canvas gets the whole screen
+// by default. Tapping it reveals the bottom sheet (.side-panel--menu-open)
+// along with a dimmed scrim behind it, and moves the pill itself up to sit
+// just above the sheet (.mobile-panel-toggle--open, see panel.css); tapping
+// the pill again, tapping the scrim, or swiping the sheet's own drag handle
+// down all close it the same way, moving the pill back down too. Desktop
+// never sees any of this — CSS hides it outside the mobile media query, so
+// it has no effect there.
+let _mobileScrimEl = null;
+
+function _setMobileToggleOpen(fab, isOpen) {
+  if (!fab) return;
+  fab.elt.classList.toggle("mobile-panel-toggle--open", isOpen);
+  const label = fab.elt.querySelector(".mobile-panel-toggle-label");
+  if (label) label.textContent = isOpen ? "close" : "open sliders";
+}
+
+function _openMobilePanel(fab) {
+  const panelEl = document.querySelector(".side-panel");
+  if (!panelEl) return;
+  // Always reveal the sheet at its collapsed peek height first — a section
+  // (Numbers, Calculator) being the "active"/default one on desktop forces
+  // it open via _syncDropdowns regardless of viewport, which otherwise made
+  // the sheet spring open already full of content instead of just the
+  // tappable title list.
+  document.querySelectorAll(".panel-dropdown.panel-dropdown--open").forEach((el) => {
+    el.classList.add("panel-dropdown--collapsed");
+    _updateDropdownArrow(el);
+  });
+  panelEl.classList.add("side-panel--menu-open");
+  if (_mobileScrimEl) _mobileScrimEl.classList.add("mobile-panel-scrim--visible");
+  _setMobileToggleOpen(fab, true);
+  _updateMobilePanelState();
+}
+
+function _closeMobilePanel(fab) {
+  const panelEl = document.querySelector(".side-panel");
+  if (!panelEl) return;
+  document.querySelectorAll(".panel-dropdown.panel-dropdown--open").forEach((el) => {
+    el.classList.add("panel-dropdown--collapsed");
+    _updateDropdownArrow(el);
+  });
+  panelEl.classList.remove("side-panel--menu-open");
+  if (_mobileScrimEl) _mobileScrimEl.classList.remove("mobile-panel-scrim--visible");
+  _setMobileToggleOpen(fab, false);
+  _updateMobilePanelState();
+}
+
 function _createMobileFab() {
-  const fab = createElement("button", "+").class("mobile-fab");
+  const fab = createElement("button", "").class("mobile-panel-toggle");
   fab.attribute("aria-label", "Toggle panel");
+  fab.html(
+    '<span class="mobile-panel-toggle-icon">' +
+      '<span class="mobile-panel-toggle-dot"></span>' +
+      '<svg class="mobile-panel-toggle-x" viewBox="0 0 11 11" aria-hidden="true">' +
+      '<line x1="1" y1="1" x2="10" y2="10" />' +
+      '<line x1="10" y1="1" x2="1" y2="10" />' +
+      "</svg>" +
+      "</span>" +
+      '<span class="mobile-panel-toggle-label">open sliders</span>',
+  );
   fab.mousePressed(() => {
     const panelEl = document.querySelector(".side-panel");
     if (!panelEl) return;
     const isOpen = panelEl.classList.contains("side-panel--menu-open");
-    if (isOpen) {
-      document.querySelectorAll(".panel-dropdown.panel-dropdown--open").forEach((el) => {
-        el.classList.add("panel-dropdown--collapsed");
-        _updateDropdownArrow(el);
-      });
-      panelEl.classList.remove("side-panel--menu-open");
-      fab.elt.textContent = "+";
-    } else {
-      panelEl.classList.add("side-panel--menu-open");
-      fab.elt.textContent = "×";
-    }
-    _updateMobilePanelState();
+    if (isOpen) _closeMobilePanel(fab);
+    else _openMobilePanel(fab);
   });
+
+  // dimmed backdrop behind the sheet — makes it read as an overlay you can
+  // dismiss, instead of the canvas just vanishing behind a wall of white.
+  // Lives outside the panel itself so the panel's own height/transform
+  // changes never affect it.
+  const scrim = createDiv("").class("mobile-panel-scrim");
+  scrim.mousePressed(() => _closeMobilePanel(fab));
+  _mobileScrimEl = scrim.elt;
+
   return fab;
+}
+
+// Drag handle at the top of the mobile sheet — purely decorative on
+// desktop (hidden by CSS outside the mobile media query), but on mobile it
+// both signals "this can be swiped away" and does the actual swipe-to-close:
+// dragging it down past a small threshold (or flicking it) closes the sheet
+// the same way tapping the scrim or the FAB does; anything short of that
+// snaps back open.
+function _addMobileDragHandle(panelElt) {
+  const handle = createDiv("").class("panel-drag-handle");
+  handle.parent(panelElt);
+
+  let startY = 0;
+  let dragging = false;
+  const panelDom = panelElt.elt;
+
+  const onMove = (e) => {
+    if (!dragging) return;
+    const y = e.touches ? e.touches[0].clientY : e.clientY;
+    const delta = Math.max(0, y - startY); // only let it drag downward
+    panelDom.style.transition = "none";
+    panelDom.style.transform = `translateY(${delta}px)`;
+  };
+
+  const onEnd = (e) => {
+    if (!dragging) return;
+    dragging = false;
+    const y = (e.changedTouches ? e.changedTouches[0].clientY : e.clientY) || startY;
+    const delta = y - startY;
+    panelDom.style.transition = "";
+    panelDom.style.transform = "";
+    window.removeEventListener("touchmove", onMove);
+    window.removeEventListener("touchend", onEnd);
+    window.removeEventListener("mousemove", onMove);
+    window.removeEventListener("mouseup", onEnd);
+    if (delta > 70) {
+      const fab = document.querySelector(".mobile-panel-toggle");
+      _closeMobilePanel(fab ? { elt: fab } : null);
+    }
+  };
+
+  const onStart = (e) => {
+    if (window.innerWidth > 768) return;
+    dragging = true;
+    startY = e.touches ? e.touches[0].clientY : e.clientY;
+    window.addEventListener("touchmove", onMove, { passive: true });
+    window.addEventListener("touchend", onEnd);
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onEnd);
+  };
+
+  handle.elt.addEventListener("touchstart", onStart, { passive: true });
+  handle.elt.addEventListener("mousedown", onStart);
 }
 
 function createPanel() {
   const panel = createDiv("").class("side-panel");
   _createMobileFab(); // own fixed element, independent of the panel's own height
+  _addMobileDragHandle(panel);
 
   // ── intro copy — sits above the calculator, explains what this page is ──────
   createP(
@@ -1950,7 +2055,7 @@ function _touchOnPanel(e) {
     e.target &&
     e.target.closest &&
     (e.target.closest(".side-panel") ||
-      e.target.closest(".mobile-fab") ||
+      e.target.closest(".mobile-panel-toggle") ||
       e.target.closest(".site-nav"))
   );
 }
