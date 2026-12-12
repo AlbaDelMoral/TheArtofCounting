@@ -1050,23 +1050,6 @@ function _updateDropdownArrow(wrapperElt) {
   wrapperElt._arrowEl.textContent = expanded ? "−" : "+";
 }
 
-// Mobile-only: the floating panel overlay grows (.side-panel--expanded, see
-// panel.css's mobile media query) while any dropdown is actually expanded,
-// so there's real room to reach sliders instead of scrolling a cramped
-// peek-height sheet — and shrinks back down once everything's collapsed.
-// This only ever resizes the overlay itself: the canvas underneath is a
-// fixed full-screen background layer (see _getCanvasRegion) and never
-// reacts to the panel's size. Desktop is untouched: the class only does
-// anything inside the mobile media query.
-function _updateMobilePanelState() {
-  const panelEl = document.querySelector(".side-panel");
-  if (!panelEl || window.innerWidth > 768) return;
-  const anyExpanded = Array.from(
-    document.querySelectorAll(".panel-dropdown.panel-dropdown--open"),
-  ).some((el) => !el.classList.contains("panel-dropdown--collapsed"));
-  panelEl.classList.toggle("side-panel--expanded", anyExpanded);
-}
-
 // Calculator and Artistic Variables are "standalone" dropdowns — always
 // open-able, not tied to _dropdowns/_syncDropdowns' active-mode exclusivity.
 // On mobile they still start collapsed so only the active mode's own
@@ -1084,25 +1067,25 @@ function _initStandaloneDropdown(wrapperElt, { startCollapsed = false } = {}) {
   _updateDropdownArrow(wrapperElt);
 }
 
-// Mobile-only pill toggle — the panel is entirely tucked away (0 height,
-// see panel.css) until this is tapped, so the canvas gets the whole screen
-// by default. Tapping it reveals the bottom sheet (.side-panel--menu-open)
-// along with a dimmed scrim behind it, and moves the pill itself up to sit
-// just above the sheet (.mobile-panel-toggle--open, see panel.css); tapping
-// the pill again, tapping the scrim, or swiping the sheet's own drag handle
-// down all close it the same way, moving the pill back down too. Desktop
-// never sees any of this — CSS hides it outside the mobile media query, so
-// it has no effect there.
+// Mobile-only pill toggle — lives INSIDE the panel itself (not a separate
+// floating element), so the panel always shows a short visible strip
+// containing just this button (see the mobile .side-panel base rule in
+// panel.css); tapping it grows the sheet to full height, revealing
+// everything else, along with a dimmed scrim behind it. Tapping the toggle
+// again or tapping the scrim both close it back to that same short strip.
+// Desktop never sees any of this — CSS hides it outside the mobile media
+// query, so it has no effect there.
 let _mobileScrimEl = null;
+let _mobileToggleEl = null;
 
-function _setMobileToggleOpen(fab, isOpen) {
-  if (!fab) return;
-  fab.elt.classList.toggle("mobile-panel-toggle--open", isOpen);
-  const label = fab.elt.querySelector(".mobile-panel-toggle-label");
+function _setMobileToggleOpen(isOpen) {
+  if (!_mobileToggleEl) return;
+  _mobileToggleEl.classList.toggle("mobile-panel-toggle--open", isOpen);
+  const label = _mobileToggleEl.querySelector(".mobile-panel-toggle-label");
   if (label) label.textContent = isOpen ? "close" : "open sliders";
 }
 
-function _openMobilePanel(fab) {
+function _openMobilePanel() {
   const panelEl = document.querySelector(".side-panel");
   if (!panelEl) return;
   // Always reveal the sheet at its collapsed peek height first — a section
@@ -1116,11 +1099,10 @@ function _openMobilePanel(fab) {
   });
   panelEl.classList.add("side-panel--menu-open");
   if (_mobileScrimEl) _mobileScrimEl.classList.add("mobile-panel-scrim--visible");
-  _setMobileToggleOpen(fab, true);
-  _updateMobilePanelState();
+  _setMobileToggleOpen(true);
 }
 
-function _closeMobilePanel(fab) {
+function _closeMobilePanel() {
   const panelEl = document.querySelector(".side-panel");
   if (!panelEl) return;
   document.querySelectorAll(".panel-dropdown.panel-dropdown--open").forEach((el) => {
@@ -1129,13 +1111,13 @@ function _closeMobilePanel(fab) {
   });
   panelEl.classList.remove("side-panel--menu-open");
   if (_mobileScrimEl) _mobileScrimEl.classList.remove("mobile-panel-scrim--visible");
-  _setMobileToggleOpen(fab, false);
-  _updateMobilePanelState();
+  _setMobileToggleOpen(false);
 }
 
-function _createMobileFab() {
+function _createMobilePanelToggle(panel) {
   const fab = createElement("button", "").class("mobile-panel-toggle");
   fab.attribute("aria-label", "Toggle panel");
+  fab.parent(panel); // lives inside the panel — it's the panel's own peek content
   fab.html(
     '<span class="mobile-panel-toggle-icon">' +
       '<span class="mobile-panel-toggle-dot"></span>' +
@@ -1146,12 +1128,13 @@ function _createMobileFab() {
       "</span>" +
       '<span class="mobile-panel-toggle-label">open sliders</span>',
   );
+  _mobileToggleEl = fab.elt;
   fab.mousePressed(() => {
     const panelEl = document.querySelector(".side-panel");
     if (!panelEl) return;
     const isOpen = panelEl.classList.contains("side-panel--menu-open");
-    if (isOpen) _closeMobilePanel(fab);
-    else _openMobilePanel(fab);
+    if (isOpen) _closeMobilePanel();
+    else _openMobilePanel();
   });
 
   // dimmed backdrop behind the sheet — makes it read as an overlay you can
@@ -1159,69 +1142,15 @@ function _createMobileFab() {
   // Lives outside the panel itself so the panel's own height/transform
   // changes never affect it.
   const scrim = createDiv("").class("mobile-panel-scrim");
-  scrim.mousePressed(() => _closeMobilePanel(fab));
+  scrim.mousePressed(() => _closeMobilePanel());
   _mobileScrimEl = scrim.elt;
 
   return fab;
 }
 
-// Drag handle at the top of the mobile sheet — purely decorative on
-// desktop (hidden by CSS outside the mobile media query), but on mobile it
-// both signals "this can be swiped away" and does the actual swipe-to-close:
-// dragging it down past a small threshold (or flicking it) closes the sheet
-// the same way tapping the scrim or the FAB does; anything short of that
-// snaps back open.
-function _addMobileDragHandle(panelElt) {
-  const handle = createDiv("").class("panel-drag-handle");
-  handle.parent(panelElt);
-
-  let startY = 0;
-  let dragging = false;
-  const panelDom = panelElt.elt;
-
-  const onMove = (e) => {
-    if (!dragging) return;
-    const y = e.touches ? e.touches[0].clientY : e.clientY;
-    const delta = Math.max(0, y - startY); // only let it drag downward
-    panelDom.style.transition = "none";
-    panelDom.style.transform = `translateY(${delta}px)`;
-  };
-
-  const onEnd = (e) => {
-    if (!dragging) return;
-    dragging = false;
-    const y = (e.changedTouches ? e.changedTouches[0].clientY : e.clientY) || startY;
-    const delta = y - startY;
-    panelDom.style.transition = "";
-    panelDom.style.transform = "";
-    window.removeEventListener("touchmove", onMove);
-    window.removeEventListener("touchend", onEnd);
-    window.removeEventListener("mousemove", onMove);
-    window.removeEventListener("mouseup", onEnd);
-    if (delta > 70) {
-      const fab = document.querySelector(".mobile-panel-toggle");
-      _closeMobilePanel(fab ? { elt: fab } : null);
-    }
-  };
-
-  const onStart = (e) => {
-    if (window.innerWidth > 768) return;
-    dragging = true;
-    startY = e.touches ? e.touches[0].clientY : e.clientY;
-    window.addEventListener("touchmove", onMove, { passive: true });
-    window.addEventListener("touchend", onEnd);
-    window.addEventListener("mousemove", onMove);
-    window.addEventListener("mouseup", onEnd);
-  };
-
-  handle.elt.addEventListener("touchstart", onStart, { passive: true });
-  handle.elt.addEventListener("mousedown", onStart);
-}
-
 function createPanel() {
   const panel = createDiv("").class("side-panel");
-  _createMobileFab(); // own fixed element, independent of the panel's own height
-  _addMobileDragHandle(panel);
+  _createMobilePanelToggle(panel); // the panel's own peek content — see its own comment
 
   // ── intro copy — sits above the calculator, explains what this page is ──────
   createP(
@@ -1479,34 +1408,13 @@ function createPanel() {
     createSpan(title).class("panel-section-title").parent(toggle);
     const arrow = createSpan("+").class("panel-dropdown-arrow").parent(toggle);
     wrapper.elt._arrowEl = arrow.elt;
+    // Same behavior on every viewport: just toggles this one dropdown's own
+    // collapsed state in place (via the plain CSS accordion above) — no
+    // mobile-specific exclusivity, scrolling or panel-resizing side effects.
     toggle.elt.addEventListener("click", () => {
       if (!wrapper.elt.classList.contains("panel-dropdown--open")) return;
-      const wasCollapsed = wrapper.elt.classList.contains("panel-dropdown--collapsed");
       wrapper.elt.classList.toggle("panel-dropdown--collapsed");
       _updateDropdownArrow(wrapper.elt);
-
-      // Mobile only: opening a section collapses every other open one
-      // (Calculator vs. the active mode's own dropdown), so only one heavy
-      // content block is ever expanded at a time in the cramped sheet —
-      // then scrolls the one just opened into view.
-      if (window.innerWidth <= 768) {
-        if (wasCollapsed) {
-          document
-            .querySelectorAll(".panel-dropdown.panel-dropdown--open")
-            .forEach((otherElt) => {
-              if (otherElt !== wrapper.elt && !otherElt.classList.contains("panel-dropdown--collapsed")) {
-                otherElt.classList.add("panel-dropdown--collapsed");
-                _updateDropdownArrow(otherElt);
-              }
-            });
-        }
-        _updateMobilePanelState();
-        if (wasCollapsed) {
-          requestAnimationFrame(() => {
-            wrapper.elt.scrollIntoView({ behavior: "smooth", block: "start" });
-          });
-        }
-      }
     });
 
     const contentOuter = createDiv("").class("panel-dropdown-content");
@@ -1734,7 +1642,6 @@ function _syncDropdowns() {
     if (isOpen) wrapperElt.classList.remove("panel-dropdown--collapsed");
     _updateDropdownArrow(wrapperElt);
   }
-  _updateMobilePanelState();
 }
 
 function updateValues() {

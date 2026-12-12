@@ -198,7 +198,12 @@
     height: calc(var(--grid-margin-top, 1.25rem) + 20px);
     border-bottom: none !important;
     border-radius: 6px;
-    overflow: hidden;
+    /* clip-path instead of overflow:hidden — Safari can fail to clip a
+       backdrop-filter child (the ::before below) to a fixed-position
+       ancestor's overflow:hidden + border-radius, rendering the blurred
+       fill with square corners even though the box itself is rounded.
+       clip-path clips reliably in Safari regardless of compositing. */
+    clip-path: inset(0 round 6px);
   }
 
   /* the blur/tint lives on a pseudo-element rather than directly on
@@ -207,11 +212,11 @@
      pill are fixed children of .site-nav: putting it there shifted their
      "top" offsets to be relative to this card instead of the viewport. A
      pseudo has no descendants of its own, so it can't cause that.
-     overflow:hidden doesn't clip them either — they stay fixed to the
-     viewport since .site-nav itself has no transform/filter, so clipping
-     by a non-containing-block ancestor's overflow doesn't apply.
-     The rounding itself moved to .site-nav (via that overflow:hidden) and
-     off this pseudo: Safari rasterizes a blurred + rounded element in one
+     .site-nav's own clip-path doesn't clip them either — they stay fixed
+     to the viewport since .site-nav itself has no transform/filter, so
+     clipping by a non-containing-block ancestor doesn't apply.
+     The rounding itself moved to .site-nav (via that clip-path) and off
+     this pseudo: Safari rasterizes a blurred + rounded element in one
      pass and pixelates the corners, so the radius has to come from a
      separate, unblurred clipping box instead. */
   .site-nav.site-nav--opaque::before {

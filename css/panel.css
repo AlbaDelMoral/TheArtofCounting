@@ -888,11 +888,6 @@ canvas {
   display: none;
 }
 
-/* Pull-down-to-close handle on the mobile bottom sheet — same story. */
-.panel-drag-handle {
-  display: none;
-}
-
 /* ═══════════════════════════════════════════════════════════════════════════
    MOBILE — panel moves from left sidebar to bottom sheet
    ═══════════════════════════════════════════════════════════════════════════ */
@@ -907,34 +902,20 @@ canvas {
     min-width: 0;
     max-width: 100%;
 
-    /* Tucked away entirely by default — the toggle pill (.mobile-panel-
-       toggle) is what reveals it. The canvas gets the whole screen until
-       asked for. */
-    height: 0;
-    min-height: 0;
-    max-height: 0;
-    border-top: none;
-    padding: 0 var(--panel-padding-h);
-
-    overflow-y: auto;
-    overflow-x: hidden;
-    touch-action: pan-y; /* allow panel scroll, block pinch-zoom inside panel */
-    transition: height 0.3s ease, max-height 0.3s ease, padding 0.3s ease,
-      transform 0.25s ease; /* transform: the drag handle's snap-back */
-  }
-
-  /* Revealed by the FAB: the same full-width title rows desktop uses
-     (.panel-dropdown-toggle's own base styling, untouched here), just
-     normally hidden — nothing expanded yet. Rounded top corners + a visible
-     drag handle are what read this as a bottom sheet rather than a plain
-     panel that happens to dock at the bottom. */
-  .side-panel.side-panel--menu-open {
+    /* The panel is its own container, always visible as a short rounded
+       strip holding just the toggle button (see .mobile-panel-toggle below)
+       — tapping that button grows it to show everything else. Not
+       height: 0 + a separate floating button: the chrome (rounded top
+       corners, background, shadow) is the SAME here as in the open state
+       below, just clipped short by max-height, so the peek strip and the
+       full sheet read as one container at two sizes rather than two
+       different things. */
     height: auto;
     min-height: 0;
-    max-height: 90vh;
+    max-height: 64px;
     border-top: 0.5px solid var(--grey-4);
     border-radius: 16px 16px 0 0;
-    padding: 22px var(--panel-padding-h) 16px;
+    padding: 14px var(--panel-padding-h) 0;
     /* plain near-opaque sheet, no backdrop-filter: combining blur with
        border-radius on the same element is exactly the pairing that
        pixelates in Safari (see the nav bar fix in layout.css) — avoided
@@ -942,33 +923,31 @@ canvas {
        a frosted effect that barely read against the mostly-white canvas */
     background: rgba(255, 255, 255, 0.97);
     box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.12);
+
+    overflow-y: hidden; /* no scrolling the collapsed peek strip */
+    overflow-x: hidden;
+    touch-action: pan-y; /* allow panel scroll, block pinch-zoom inside panel */
+    transition: height 0.3s ease, max-height 0.3s ease, padding 0.3s ease;
   }
 
-  .side-panel.side-panel--menu-open.side-panel--expanded {
-    max-height: 90vh; /* always leaves a visible strip of canvas + scrim above */
-  }
-
-  /* pull-down-to-close affordance, sitting in the top padding above the
-     rest of the content (see _addMobileDragHandle in play.js) */
-  .panel-drag-handle {
-    display: none; /* only meaningful once the sheet is open */
-    position: absolute;
-    top: 8px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 36px;
-    height: 4px;
-    border-radius: 999px;
-    background: var(--grey-3);
-    cursor: grab;
-  }
-
-  .side-panel.side-panel--menu-open .panel-drag-handle {
-    display: block;
+  /* Revealed by the toggle: the same full-width title rows desktop uses
+     (.panel-dropdown-toggle's own base styling, untouched here), just
+     normally hidden — nothing expanded yet. */
+  .side-panel.side-panel--menu-open {
+    /* fixed height, not auto/max-height — same as desktop's own
+       height:100vh. A height that tracks content means the sheet's own top
+       edge keeps rising as sections expand (reads as the page scrolling
+       itself up); pinning it to one size means expanding a dropdown only
+       ever changes what's visible THROUGH the fixed window via its own
+       scroll, never the window's own position. */
+    height: 90vh;
+    max-height: 90vh; /* overrides the collapsed base rule's 64px cap */
+    padding: 22px var(--panel-padding-h) 16px;
+    overflow-y: auto; /* long content scrolls once actually open */
   }
 
   /* dimmed backdrop behind the sheet — tapping it closes the panel, same
-     as tapping the FAB or dragging the handle down */
+     as tapping the toggle */
   .mobile-panel-scrim {
     display: block;
     position: fixed;
@@ -985,18 +964,12 @@ canvas {
     pointer-events: auto;
   }
 
-  /* the intro text is the first thing to go when something's open — it's
-     not needed once the user is already interacting with a section, and
-     giving up its space helps the open one fit without scrolling. Kept to
-     4 of the 6 mobile grid columns, same as before, rather than stretching
-     edge to edge of the newly-revealed panel. */
+  /* Kept to 4 of the 6 mobile grid columns, same as before, rather than
+     stretching edge to edge of the newly-revealed panel. Always visible,
+     same as on desktop — it doesn't hide when a section is expanded. */
   .panel-intro {
     width: 100%;
     max-width: calc(4 * var(--grid-col-width) + 3 * var(--grid-gap));
-  }
-
-  .side-panel--expanded .panel-intro {
-    display: none;
   }
 
   .side-panel::after {
@@ -1019,26 +992,27 @@ canvas {
   /* titles/arrow scale fluidly via --panel-title-size — same rule as
      desktop, no override needed here */
 
-  /* font-size now fluid (see base rule) — only layout stays mobile-specific */
   .panel-intro {
     margin-top: 12px;
     margin-bottom: 20px;
+    /* the desktop clamp (see base rule) actually grows toward phone width —
+       meant for the narrow desktop sidebar, not an actual phone screen —
+       so mobile gets its own smaller fixed size instead */
+    font-size: 12px;
   }
 
-  /* ── mobile panel toggle — reveals/hides the whole panel. Same pill shape,
-     colors and dot/× icon language as the nav's own mobile "Menu" toggle
-     (see .nav-hamburger in layout.css), so the two read as one convention
-     instead of two different button styles. Moves up to sit just above the
-     sheet when it opens (and back down when it closes) via the --open
-     modifier's own bottom offset, transitioned at the same pace as the
-     sheet's own height animation. ───────────────────────────────────── */
+  /* ── mobile panel toggle — lives inside the panel itself (see
+     _createMobilePanelToggle in play.js) as its own peek content, rather
+     than a separate floating button. Same pill shape, colors and dot/×
+     icon language as the nav's own mobile "Menu" toggle (see
+     .nav-hamburger in layout.css), so the two read as one convention. ─── */
   .mobile-panel-toggle {
     display: flex;
     align-items: center;
+    justify-content: center;
     gap: 7px;
-    position: fixed;
-    right: var(--grid-margin-x, 1.875rem);
-    bottom: 20px;
+    width: fit-content;
+    margin: 0 0 0 auto;
     height: 34px;
     padding: 0 14px;
     border: none;
@@ -1049,18 +1023,8 @@ canvas {
     font-size: var(--text-sm);
     letter-spacing: 0.04em;
     color: var(--grey-1);
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
     cursor: pointer;
-    z-index: 70;
-    transition: bottom 0.3s ease;
-  }
-
-  /* sits just above the sheet — peek and expanded share the same 90vh cap
-     (see .side-panel--menu-open above), so one offset covers both. Capped
-     with min() so it never climbs high enough to sit under the nav bar on
-     shorter phones. */
-  .mobile-panel-toggle--open {
-    bottom: min(calc(90vh + 12px), calc(100vh - 110px));
+    flex-shrink: 0;
   }
 
   .mobile-panel-toggle-icon {
@@ -1113,8 +1077,8 @@ canvas {
      desktop) so the circle still sits exactly inside the rect instead of
      overflowing it, just both scaled up together for touch. */
   .side-panel {
-    --panel-thumb-size: 15px;
-    --panel-track-height: 15px;
+    --panel-thumb-size: 12px;
+    --panel-track-height: 12px;
     --panel-font-size: 13px;
     --panel-ruler-height: 8px;
     --panel-row-pad-top: 16px;
@@ -1139,9 +1103,9 @@ canvas {
   }
 
   .calc-op-grid {
-    row-gap: 4px;
-    column-gap: 2px;
-    margin-top: 4px;
+    row-gap: 8px;
+    column-gap: 4px;
+    margin-top: 8px; /* same as row-gap, same relationship desktop keeps */
   }
 
   .calc-row {
@@ -1149,9 +1113,9 @@ canvas {
   }
 
   .calc-action-grid {
-    row-gap: 4px;
-    column-gap: 2px;
-    margin-top: 4px;
+    row-gap: 8px;
+    column-gap: 4px;
+    margin-top: 8px;
   }
 
   /* Compact hint text */
